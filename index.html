@@ -1,0 +1,3477 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>張老師語音朗讀好幫手 - 親切陪伴聽讀學習</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Tesseract.js 進行本地離線繁體中文 OCR 識字（延遲載入避免阻塞 Android Chrome 啟動） -->
+  <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- 載入 lamejs 進行瀏覽器端 MP3 音訊編碼（延遲載入避免阻塞 Android Chrome 啟動） -->
+  <script defer src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+  <!-- 載入 Google Fonts 圓體與香港標準繁體字型備援 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+HK:wght@500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  
+  <style>
+    /* 全局字體與粉彩背景設定 */
+    body {
+      font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+      background-color: #FFFDF5;
+      background-image: radial-gradient(#FDE68A 2px, transparent 2px), radial-gradient(#A7F3D0 2px, #FFFDF5 2px);
+      background-size: 40px 40px;
+      background-position: 0 0, 20px 20px;
+      color: #4A3B32;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 文章區域專用字體：嚴格鎖定華康香港標準楷書及香港標準字形楷書 */
+    @font-face {
+      font-family: "HKStandardKai";
+      src: local("華康香港標準楷書"),
+           local("DFKai-HK"),
+           local("DFKaiHK-Md"),
+           local("DFKaiHK-W5"),
+           local("DFHKStdKai-W5"),
+           local("BiauKaiHK"),
+           local("標楷體-香港"),
+           local("標楷體-繁"),
+           local("DFKai-SB"),
+           local("BiauKaiTC"),
+           local("BiauKai");
+      font-weight: normal;
+      font-style: normal;
+    }
+
+    .article-kai-font {
+      font-family: "HKStandardKai", "華康香港標準楷書", "DFKai-HK", "DFKaiHK-Md", "DFKaiHK-W5", "BiauKaiHK", "標楷體-香港", "DFKai-SB", "標楷體", "BiauKaiTC", "Noto Serif HK", serif !important;
+      font-weight: 400 !important;
+      font-synthesis: none;
+    }
+
+    /* 可愛立體按鈕效果 */
+    .cute-btn {
+      transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 5px 0 rgba(74, 59, 50, 0.15);
+    }
+    .cute-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 rgba(74, 59, 50, 0.15);
+    }
+
+    /* 卡片柔和陰影與圓角 */
+    .cute-card {
+      background: #FFFFFF;
+      border: 3px solid #F3E8D2;
+      border-radius: 28px;
+      box-shadow: 0 8px 20px rgba(234, 179, 8, 0.08);
+    }
+
+    /* 自訂可愛滑桿樣式 */
+    input[type="range"].cute-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: #FEF3C7;
+      border: 2px solid #F59E0B;
+      outline: none;
+    }
+    input[type="range"].cute-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #FF8A65;
+      border: 4px solid #FFFFFF;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].cute-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="range"].cute-slider.mint-slider {
+      background: #D1FAE5;
+      border-color: #10B981;
+    }
+    input[type="range"].cute-slider.mint-slider::-webkit-slider-thumb {
+      background: #10B981;
+    }
+
+    /* 音波跳動動畫 */
+    @keyframes soundWave {
+      0%, 100% { height: 8px; }
+      50% { height: 24px; }
+    }
+    .wave-bar {
+      animation: soundWave 0.6s infinite ease-in-out;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+
+    /* 正在朗讀的高亮區塊動畫 */
+    .reading-active {
+      background-color: #FEF08A !important;
+      border-color: #F59E0B !important;
+      transform: scale(1.01);
+      box-shadow: 0 6px 16px rgba(245, 158, 11, 0.25);
+    }
+
+    /* 錄音中紅點脈衝動畫 */
+    @keyframes recPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.6; }
+    }
+    .rec-dot-pulse {
+      animation: recPulse 1s infinite ease-in-out;
+    }
+
+    /* 魔法讚賞彈出與星星飄散動畫（維持2秒） */
+    @keyframes magicPopInOut {
+      0% { transform: scale(0.4) translateY(20px); opacity: 0; }
+      15% { transform: scale(1.08) translateY(-4px); opacity: 1; }
+      25% { transform: scale(1) translateY(0); opacity: 1; }
+      82% { transform: scale(1) translateY(0); opacity: 1; }
+      100% { transform: scale(0.85) translateY(-16px); opacity: 0; }
+    }
+    .magic-praise-card {
+      animation: magicPopInOut 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes magicSparkleFly {
+      0% {
+        transform: translate(0, 0) scale(0.3) rotate(0deg);
+        opacity: 1;
+      }
+      70% {
+        opacity: 1;
+      }
+      100% {
+        transform: translate(var(--tx), var(--ty)) scale(1.25) rotate(220deg);
+        opacity: 0;
+      }
+    }
+    .magic-particle {
+      position: absolute;
+      pointer-events: none;
+      animation: magicSparkleFly 1.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 張老師吉祥物漂浮呼吸微動畫（支援 iOS Safari 與 Android Chrome 硬體加速） */
+    @keyframes teacherGentleFloat {
+      0%, 100% { transform: translate3d(0, 0px, 0); }
+      50% { transform: translate3d(0, -5px, 0); }
+    }
+    .teacher-float-anim {
+      animation: teacherGentleFloat 2.8s ease-in-out infinite;
+      -webkit-transform: translateZ(0);
+      transform: translateZ(0);
+    }
+
+    /* 魔法學院星塵光環與魔法陣旋轉動畫 */
+    @keyframes magicRuneSpin {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.06); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    .magic-aura-ring {
+      position: absolute;
+      inset: -10px;
+      border-radius: 9999px;
+      border: 2px dashed rgba(168, 85, 247, 0.45);
+      box-shadow: 0 0 18px rgba(192, 132, 252, 0.35), inset 0 0 12px rgba(251, 191, 36, 0.25);
+      animation: magicRuneSpin 12s linear infinite;
+      pointer-events: none;
+    }
+
+    /* 游標魔法星光軌跡粒子 */
+    @keyframes cursorStarFade {
+      0% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 0.95; }
+      100% { transform: translate(-50%, -140%) scale(0.2) rotate(180deg); opacity: 0; }
+    }
+    .cursor-magic-star {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      animation: cursorStarFade 0.9s ease-out forwards;
+    }
+
+    /* 魔法卡片微光邊框 */
+    .magic-glow-border {
+      box-shadow: 0 8px 25px rgba(168, 85, 247, 0.12), 0 0 0 2px rgba(216, 180, 254, 0.4);
+    }
+
+    /* 背景漂浮魔法裝飾微動畫 */
+    @keyframes magicFloatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-4deg); }
+      50% { transform: translateY(-10px) rotate(4deg); }
+    }
+    .magic-deco-float {
+      animation: magicFloatSlow 4.5s ease-in-out infinite;
+    }
+    .magic-deco-float-delay {
+      animation: magicFloatSlow 5.5s ease-in-out 1.5s infinite;
+    }
+
+    /* 動感魔法元素團：軌道旋轉、星芒脈衝與流光光環 */
+    @keyframes magicOrbitSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes magicOrbitReverse {
+      0% { transform: rotate(360deg); }
+      100% { transform: rotate(0deg); }
+    }
+    @keyframes magicTwinklePulse {
+      0%, 100% { transform: scale(0.85) rotate(0deg); opacity: 0.65; }
+      50% { transform: scale(1.25) rotate(18deg); opacity: 1; }
+    }
+    .magic-cluster-orbit {
+      animation: magicOrbitSpin 14s linear infinite;
+    }
+    .magic-cluster-orbit-reverse {
+      animation: magicOrbitReverse 10s linear infinite;
+    }
+    .magic-star-twinkle {
+      animation: magicTwinklePulse 2.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-32 relative overflow-x-hidden">
+
+  <!-- 背景周邊溫馨魔法學院漂浮裝飾與動感魔法元素團（純視覺點綴，不遮擋操作） -->
+  <div aria-hidden="true" class="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none opacity-80">
+    <!-- 左上動感魔法星團 -->
+    <div class="magic-cluster-orbit absolute top-16 left-2 sm:left-6 w-24 h-24 flex items-center justify-center">
+      <span class="absolute top-0 left-1/2 -translate-x-1/2 text-2xl magic-star-twinkle">🪄</span>
+      <span class="absolute bottom-1 left-2 text-lg">✨</span>
+      <span class="absolute bottom-1 right-2 text-lg">🌟</span>
+      <div class="w-16 h-16 rounded-full border border-dashed border-purple-300/70"></div>
+    </div>
+
+    <!-- 右中動感魔法星團 -->
+    <div class="magic-cluster-orbit-reverse absolute top-44 right-2 sm:right-6 w-28 h-28 flex items-center justify-center">
+      <span class="absolute top-1 right-2 text-2xl magic-star-twinkle">🔮</span>
+      <span class="absolute bottom-2 left-2 text-xl">💫</span>
+      <span class="absolute top-1/2 left-0 text-base">⭐</span>
+      <div class="w-20 h-20 rounded-full border-2 border-dotted border-amber-300/80"></div>
+    </div>
+
+    <!-- 左下動感魔法星團 -->
+    <div class="magic-cluster-orbit absolute bottom-24 left-3 sm:left-8 w-24 h-24 flex items-center justify-center">
+      <span class="absolute top-1 left-2 text-2xl">📜</span>
+      <span class="absolute bottom-1 right-2 text-xl magic-star-twinkle">✨</span>
+      <span class="absolute top-1/2 right-0 text-base">🌟</span>
+    </div>
+
+    <span class="magic-deco-float absolute top-10 right-1/4 text-xl">🌟</span>
+    <span class="magic-deco-float-delay absolute bottom-12 left-1/3 text-xl">💫</span>
+  </div>
+
+  <!-- 頂部可愛標題列 -->
+  <header class="relative z-10 max-w-4xl mx-auto pt-6 px-4">
+    <div class="cute-card magic-glow-border p-4 sm:p-5 border-purple-200 bg-gradient-to-r from-amber-50 via-white to-purple-50 flex flex-wrap items-center justify-between gap-4 relative overflow-hidden">
+      <!-- 標題卡片右上角動感魔法星團 -->
+      <div aria-hidden="true" class="magic-cluster-orbit pointer-events-none absolute -top-5 -right-5 w-24 h-24 opacity-60">
+        <span class="absolute top-3 left-4 text-lg">✨</span>
+        <span class="absolute bottom-3 right-4 text-lg">🌟</span>
+        <div class="w-full h-full rounded-full border border-dashed border-purple-400"></div>
+      </div>
+
+      <!-- 左側：張老師頭像 + 網站主標題 -->
+      <div class="flex items-center gap-3.5 sm:gap-4">
+        <div class="relative flex-shrink-0">
+          <div class="magic-aura-ring"></div>
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-b from-purple-100 to-amber-100 border-3 border-purple-300 shadow-md overflow-hidden flex items-center justify-center">
+            <img id="headerTeacherImg" src="" alt="張老師頭像" class="w-full h-full object-contain" />
+          </div>
+          <span class="absolute -bottom-1 -right-1 text-lg drop-shadow">🪄</span>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-2xl sm:text-3xl font-black bg-gradient-to-r from-purple-900 via-amber-800 to-rose-700 bg-clip-text text-transparent tracking-wide">
+              張老師語音朗讀好幫手
+            </h1>
+            <span class="bg-gradient-to-r from-purple-500 to-indigo-500 text-white text-xs font-black px-2.5 py-0.5 rounded-full shadow-xs">
+              ✨ 魔法聽讀版
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm font-bold text-amber-900/90 mt-1">
+            華康香港標準楷書 · 拍照裁剪識字 · 粵語女聲陪你輕鬆聽讀與練習
+          </p>
+        </div>
+      </div>
+
+      <!-- 右側：即時狀態指示燈與音波動畫 -->
+      <div class="flex items-center gap-2.5 bg-white/90 border-2 border-amber-300 px-3.5 py-2 rounded-2xl shadow-xs ml-auto sm:ml-0">
+        <span id="statusDot" class="w-3.5 h-3.5 rounded-full bg-emerald-400"></span>
+        <span id="statusText" class="font-bold text-amber-900 text-sm sm:text-base">魔法就緒</span>
+        <div id="soundWaveAnim" class="hidden items-end gap-1 h-6 ml-1">
+          <div class="wave-bar w-1.5 bg-purple-400 rounded-full"></div>
+          <div class="wave-bar w-1.5 bg-rose-400 rounded-full"></div>
+          <div class="wave-bar w-1.5 bg-amber-400 rounded-full"></div>
+          <div class="wave-bar w-1.5 bg-sky-400 rounded-full"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 友善系統提示橫幅 -->
+    <div id="toastBanner" class="hidden mt-3 bg-sky-100 border-2 border-sky-300 text-sky-900 px-4 py-3 rounded-2xl font-bold flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-2">
+        <span class="text-xl">💡</span>
+        <span id="toastMessage">提示訊息</span>
+      </div>
+      <button onclick="hideToast()" class="text-sky-700 hover:text-sky-950 font-black px-2 py-1 rounded-lg">✕</button>
+    </div>
+  </header>
+
+  <!-- 主操作區 -->
+  <main class="relative z-10 max-w-4xl mx-auto px-4 mt-6 space-y-6">
+
+    <!-- 步驟 1：輸入文字 或 拍攝/選圖裁剪識字 -->
+    <section class="cute-card magic-glow-border p-5 sm:p-6 border-emerald-200 relative">
+      <span class="absolute -top-3 -right-2 text-2xl select-none pointer-events-none">✨</span>
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-full bg-emerald-400 text-white font-black text-xl flex items-center justify-center shadow">1</span>
+          <h2 class="text-xl sm:text-2xl font-black text-emerald-900">輸入文字 或 拍攝識字</h2>
+        </div>
+
+        <!-- 快捷功能按鈕群 -->
+        <div class="flex flex-wrap gap-2">
+          <!-- 直接開啟相機拍攝（相容電腦、Android 與 iOS） -->
+          <button onclick="openLiveCameraModal()" class="cute-btn bg-rose-500 hover:bg-rose-600 text-white font-bold px-4 py-2.5 rounded-2xl flex items-center gap-2 text-base sm:text-lg">
+            <span>📸</span>
+            <span>直接拍照</span>
+          </button>
+
+          <!-- 從相簿選圖（移除 capture 屬性，確保 Android Chrome 順暢選圖後進入裁剪） -->
+          <label for="ocrImageInput" class="cute-btn cursor-pointer bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold px-4 py-2.5 rounded-2xl flex items-center gap-2 text-base sm:text-lg">
+            <span>🖼️</span>
+            <span>相簿選圖</span>
+          </label>
+          <input type="file" id="ocrImageInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+
+          <!-- 載入範例文章 -->
+          <button onclick="loadSampleText()" class="cute-btn bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border-2 border-emerald-300 font-bold px-3.5 py-2.5 rounded-2xl text-sm sm:text-base">
+            <span>📖</span>
+            <span>範例文章</span>
+          </button>
+
+          <!-- 一鍵清空 -->
+          <button onclick="clearText()" class="cute-btn bg-stone-100 hover:bg-stone-200 text-stone-700 border-2 border-stone-300 font-bold px-3.5 py-2.5 rounded-2xl text-sm sm:text-base">
+            <span>🗑️</span>
+            <span>清空</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- OCR 圖片預覽與辨識進度條區塊 -->
+      <div id="ocrProgressBox" class="hidden mb-4 bg-rose-50 border-2 border-rose-200 rounded-2xl p-4">
+        <div class="flex flex-col sm:flex-row items-center gap-4">
+          <img id="ocrPreviewImg" src="" alt="裁剪預覽圖片" class="w-28 h-28 object-contain rounded-xl border-2 border-rose-300 shadow-sm bg-white" />
+          <div class="flex-1 w-full">
+            <div class="flex items-center justify-between mb-1.5">
+              <span id="ocrStatusLabel" class="font-black text-rose-800 text-base sm:text-lg">🔍 張老師正在仔細辨識圖片中的文字...</span>
+              <span id="ocrPercentLabel" class="font-black text-rose-600 text-lg">0%</span>
+            </div>
+            <div class="w-full h-5 bg-white rounded-full overflow-hidden border-2 border-rose-300 p-0.5">
+              <div id="ocrProgressBar" class="h-full bg-gradient-to-r from-rose-400 to-amber-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p class="text-xs sm:text-sm text-rose-700 font-bold mt-1.5">提示：已自動套用香港小學學習字詞表標準字形（如「着、閲、説、吿」）。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 超大文字輸入框 -->
+      <div class="relative">
+        <textarea
+          id="textInput"
+          rows="5"
+          oninput="onTextChanged()"
+          placeholder="請在這裏輸入或貼上想聽的繁體中文內容，或者點擊上方「📸 直接拍照」或「🖼️ 相簿選圖」..."
+          class="article-kai-font w-full p-4 sm:p-5 text-2xl sm:text-3xl leading-relaxed text-stone-800 bg-amber-50/60 border-3 border-amber-200 focus:border-emerald-400 focus:bg-white rounded-2xl outline-none transition-colors resize-y"
+        ></textarea>
+        <div class="flex flex-wrap justify-between items-center gap-2 mt-2 px-1 text-sm font-bold text-stone-500">
+          <span>字體：華康香港標準楷書（香港小學學習字詞表標準）</span>
+          <span id="charCount">共 0 個字</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 步驟 2：調整聲音與偏好（僅保留基本香港粵語女聲） -->
+    <section class="cute-card magic-glow-border p-5 sm:p-6 border-amber-200 relative">
+      <span class="absolute -top-3 -left-2 text-2xl select-none pointer-events-none">🔮</span>
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-full bg-amber-400 text-white font-black text-xl flex items-center justify-center shadow">2</span>
+          <h2 class="text-xl sm:text-2xl font-black text-amber-900">調整聲音與偏好</h2>
+        </div>
+        <!-- 鎖定香港粵語女聲狀態與試聽按鈕 -->
+        <div class="flex items-center gap-2 bg-amber-100 border-2 border-amber-300 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-900">
+          <span>👩🏻‍💼</span>
+          <span id="activeVoiceName">香港粵語女聲（zh-HK）</span>
+          <button onclick="previewCurrentVoice()" class="cute-btn bg-sky-500 hover:bg-sky-600 text-white font-black px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 ml-1">
+            <span>🔊</span>
+            <span>試聽</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- 標點符號朗讀開關 -->
+        <div class="bg-rose-50/80 p-4 rounded-2xl border-2 border-rose-200 flex items-center justify-between gap-3">
+          <div>
+            <div class="font-black text-rose-900 text-base sm:text-lg flex items-center gap-1.5">
+              <span>💬 朗讀標點符號</span>
+            </div>
+            <p id="punctDesc" class="text-xs font-bold text-rose-700 mt-0.5">
+              目前關閉：自然停頓
+            </p>
+          </div>
+          <button
+            id="punctToggleBtn"
+            role="switch"
+            aria-checked="false"
+            onclick="togglePunctuation()"
+            class="relative w-24 h-12 rounded-full bg-stone-300 border-3 border-stone-400 transition-colors duration-200 flex items-center px-1.5 flex-shrink-0 cursor-pointer"
+          >
+            <span id="punctToggleKnob" class="w-8 h-8 rounded-full bg-white shadow-md transform transition-transform duration-200 flex items-center justify-center font-black text-xs text-stone-600">
+              關
+            </span>
+          </button>
+        </div>
+
+        <!-- 語速調整 -->
+        <div class="bg-emerald-50/70 p-4 rounded-2xl border-2 border-emerald-200">
+          <div class="flex items-center justify-between mb-2">
+            <label for="rateSlider" class="font-black text-emerald-950 text-base">🐢 語速 🐇</label>
+            <span id="rateValueLabel" class="bg-emerald-500 text-white font-black px-2.5 py-0.5 rounded-xl text-sm shadow-sm">1.0x (正常)</span>
+          </div>
+          <input type="range" id="rateSlider" min="0.5" max="1.5" step="0.1" value="1.0" oninput="updateRate(this.value)" class="cute-slider mint-slider my-1.5" />
+          <div class="flex justify-between text-xs font-black text-emerald-800 px-1">
+            <button onclick="setRatePreset(0.7)" class="hover:underline">0.7x 慢</button>
+            <button onclick="setRatePreset(1.0)" class="hover:underline">1.0x 正常</button>
+            <button onclick="setRatePreset(1.3)" class="hover:underline">1.3x 快</button>
+          </div>
+        </div>
+
+        <!-- 音量調整 -->
+        <div class="bg-amber-50/70 p-4 rounded-2xl border-2 border-amber-200">
+          <div class="flex items-center justify-between mb-2">
+            <label for="volumeSlider" class="font-black text-amber-950 text-base">🔈 音量 🔊</label>
+            <span id="volumeValueLabel" class="bg-orange-400 text-white font-black px-2.5 py-0.5 rounded-xl text-sm shadow-sm">100%</span>
+          </div>
+          <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="1" oninput="updateVolume(this.value)" class="cute-slider my-1.5" />
+          <div class="flex justify-between text-xs font-black text-amber-800 px-1">
+            <span>小聲</span>
+            <span>適中</span>
+            <span>最大聲</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 步驟 3：三種朗讀模式與播放控制器 -->
+    <section class="cute-card magic-glow-border p-5 sm:p-6 border-rose-200 relative">
+      <span class="absolute -top-3 -right-2 text-2xl select-none pointer-events-none">🪄</span>
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-full bg-rose-400 text-white font-black text-xl flex items-center justify-center shadow">3</span>
+          <h2 class="text-xl sm:text-2xl font-black text-rose-950">選擇朗讀方式並播放</h2>
+        </div>
+
+        <!-- 三種模式切換 Tabs -->
+        <div class="grid grid-cols-3 gap-2 w-full sm:w-auto bg-rose-100/80 p-1.5 rounded-2xl border-2 border-rose-200">
+          <button id="modeBtnFull" onclick="setReadMode('full')" class="py-2.5 px-4 rounded-xl font-black text-base sm:text-lg transition-all bg-rose-400 text-white shadow">
+            📜 全篇朗讀
+          </button>
+          <button id="modeBtnParagraph" onclick="setReadMode('paragraph')" class="py-2.5 px-4 rounded-xl font-black text-base sm:text-lg transition-all text-rose-900 hover:bg-white/60">
+            📑 分段朗讀
+          </button>
+          <button id="modeBtnSentence" onclick="setReadMode('sentence')" class="py-2.5 px-4 rounded-xl font-black text-base sm:text-lg transition-all text-rose-900 hover:bg-white/60">
+            💬 分句朗讀
+          </button>
+        </div>
+      </div>
+
+      <!-- 超大主播放控制列 -->
+      <div class="bg-gradient-to-r from-rose-100 via-amber-100 to-emerald-100 p-4 rounded-3xl border-3 border-amber-300 mb-6">
+        <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+          <button id="btnPrevUnit" onclick="playPrevUnit()" class="hidden cute-btn bg-white hover:bg-amber-50 text-amber-900 border-3 border-amber-300 font-black px-4 py-4 rounded-2xl text-base sm:text-lg flex items-center gap-1.5">
+            <span>⏮️</span>
+            <span id="labelPrevUnit">上一句</span>
+          </button>
+
+          <button id="btnPlay" onclick="handlePlay()" class="cute-btn bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white border-3 border-emerald-700 font-black px-7 py-4 rounded-2xl text-xl sm:text-2xl flex items-center gap-2 shadow-lg">
+            <span>🪄</span>
+            <span id="btnPlayText">施法朗讀</span>
+          </button>
+
+          <button id="btnPause" onclick="handlePause()" class="cute-btn bg-amber-400 hover:bg-amber-500 text-amber-950 border-3 border-amber-600 font-black px-6 py-4 rounded-2xl text-xl sm:text-2xl flex items-center gap-2">
+            <span>⏸️</span>
+            <span>暫停</span>
+          </button>
+
+          <button id="btnStop" onclick="handleStop()" class="cute-btn bg-rose-500 hover:bg-rose-600 text-white border-3 border-rose-700 font-black px-6 py-4 rounded-2xl text-xl sm:text-2xl flex items-center gap-2">
+            <span>⏹️</span>
+            <span>停止</span>
+          </button>
+
+          <button id="btnNextUnit" onclick="playNextUnit()" class="hidden cute-btn bg-white hover:bg-amber-50 text-amber-900 border-3 border-amber-300 font-black px-4 py-4 rounded-2xl text-base sm:text-lg flex items-center gap-1.5">
+            <span id="labelNextUnit">下一句</span>
+            <span>⏭️</span>
+          </button>
+        </div>
+
+        <p id="modeInstruction" class="text-center font-bold text-amber-900 text-sm sm:text-base mt-3">
+          ✨ 全篇模式：張老師會以完整整篇連貫方式為您朗讀整篇文章，不分開顯示句子。
+        </p>
+      </div>
+
+      <!-- 互動朗讀視圖區 -->
+      <div id="readingDisplayArea" class="space-y-3"></div>
+    </section>
+
+    <!-- 步驟 4：魔法錄音棚 -->
+    <section class="cute-card magic-glow-border p-5 sm:p-6 border-purple-200 bg-gradient-to-b from-white to-purple-50/40 relative overflow-hidden">
+      <div aria-hidden="true" class="magic-cluster-orbit-reverse pointer-events-none absolute -top-6 -right-6 w-28 h-28 opacity-55">
+        <span class="absolute top-3 left-1/2 text-xl">🪄</span>
+        <span class="absolute bottom-3 left-4 text-lg">✨</span>
+        <span class="absolute bottom-3 right-4 text-lg">💫</span>
+        <div class="w-full h-full rounded-full border-2 border-dashed border-purple-400"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5 relative z-10">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-full bg-purple-500 text-white font-black text-xl flex items-center justify-center shadow">4</span>
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black text-purple-950 flex items-center gap-1.5">
+              <span>🪄 魔法錄音棚 · 跟讀與 MP3 下載</span>
+            </h2>
+            <p class="text-xs sm:text-sm font-bold text-purple-700">支援全篇暫停/清空、分段聽讀跟讀、分句播後跟讀，並直接匯出原聲 MP3 音檔</p>
+          </div>
+        </div>
+        <button id="micPermBadgeBtn" onclick="requestMicPermissionManually()" class="bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-950 text-xs sm:text-sm font-black px-3.5 py-1.5 rounded-full flex items-center gap-1.5 shadow-xs transition-colors">
+          <span id="micPermDot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <span id="micPermText">點此允許麥克風權限</span>
+        </button>
+      </div>
+
+      <!-- 三種錄音模式切換 Tabs -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-purple-100/80 p-2 rounded-2xl border-2 border-purple-200 mb-5">
+        <button id="recTabFull" onclick="setRecordMode('full')" class="py-3 px-3 rounded-xl font-black text-sm sm:text-base transition-all bg-purple-500 text-white shadow flex flex-col items-center">
+          <span>🎙️ A. 全篇朗讀錄音</span>
+          <span class="text-xs font-bold opacity-90 mt-0.5">顯示全文 · 支援暫停與清空</span>
+        </button>
+        <button id="recTabParagraph" onclick="setRecordMode('paragraph')" class="py-3 px-3 rounded-xl font-black text-sm sm:text-base transition-all text-purple-950 hover:bg-white/60 flex flex-col items-center">
+          <span>📑 B. 分段聽讀並錄音</span>
+          <span class="text-xs font-bold opacity-80 mt-0.5">分段播放示範 · 隨後錄音</span>
+        </button>
+        <button id="recTabSentence" onclick="setRecordMode('sentence')" class="py-3 px-3 rounded-xl font-black text-sm sm:text-base transition-all text-purple-950 hover:bg-white/60 flex flex-col items-center">
+          <span>💬 C. 分句播放並跟讀</span>
+          <span class="text-xs font-bold opacity-80 mt-0.5">播完跟讀 · 整合所有句子</span>
+        </button>
+      </div>
+
+      <!-- 麥克風即時音量條與錄音狀態 -->
+      <div id="micStatusBox" class="hidden mb-5 bg-rose-50 border-2 border-rose-300 rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span id="recLiveDot" class="w-3.5 h-3.5 rounded-full bg-rose-600 rec-dot-pulse"></span>
+            <span id="recLiveLabel" class="font-black text-rose-900 text-base sm:text-lg">正在錄音中，請對着麥克風朗讀...</span>
+          </div>
+          <span id="recTimerLabel" class="font-black text-rose-700 text-base bg-white px-3 py-0.5 rounded-xl border border-rose-200">00:00</span>
+        </div>
+        <div class="w-full h-4 bg-white rounded-full overflow-hidden border-2 border-rose-200 p-0.5">
+          <div id="micVolumeBar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 rounded-full transition-all duration-75" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- 模式 A：全篇朗讀錄音控制面板 -->
+      <div id="recPanelFull" class="space-y-4">
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border-2 border-purple-200 space-y-4">
+          <div class="bg-amber-50/70 p-4 rounded-2xl border-2 border-amber-200">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-black text-amber-900 bg-amber-200/80 px-2.5 py-0.5 rounded-full">📖 全篇跟讀文章內容</span>
+              <span class="text-xs font-bold text-stone-500">邊看邊讀，可隨時暫停或清空</span>
+            </div>
+            <div id="fullRecArticleDisplay" class="article-kai-font text-xl sm:text-2xl leading-relaxed text-stone-800 whitespace-pre-line"></div>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-3">
+            <button id="btnStartFullRec" onclick="startFullRecording()" class="cute-btn bg-rose-500 hover:bg-rose-600 text-white font-black px-5 py-3.5 rounded-2xl text-base sm:text-lg flex items-center gap-2">
+              <span>🔴</span>
+              <span>開始全篇錄音</span>
+            </button>
+            <button id="btnPauseFullRec" onclick="togglePauseFullRecording()" class="hidden cute-btn bg-amber-400 hover:bg-amber-500 text-amber-950 font-black px-5 py-3.5 rounded-2xl text-base sm:text-lg flex items-center gap-2">
+              <span id="pauseFullIcon">⏸️</span>
+              <span id="pauseFullText">暫停錄音</span>
+            </button>
+            <button id="btnClearFullRec" onclick="clearFullRecording()" class="hidden cute-btn bg-stone-200 hover:bg-stone-300 text-stone-800 font-black px-5 py-3.5 rounded-2xl text-base sm:text-lg flex items-center gap-2">
+              <span>🗑️</span>
+              <span>清空重錄</span>
+            </button>
+            <button id="btnStopFullRec" onclick="stopFullRecording()" class="hidden cute-btn bg-purple-600 hover:bg-purple-700 text-white font-black px-5 py-3.5 rounded-2xl text-base sm:text-lg flex items-center gap-2">
+              <span>⏹️</span>
+              <span>結束並匯出 MP3</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 模式 B：分段播放與分段錄音控制面板 -->
+      <div id="recPanelParagraph" class="hidden space-y-4">
+        <div class="bg-amber-50/90 p-3.5 rounded-2xl border-2 border-amber-200 flex flex-wrap items-center justify-between gap-2">
+          <p class="font-bold text-amber-950 text-sm">
+            💡 操作步驟：先按「🔊 播放本段示範」聆聽，再按「🎙️ 錄這段」跟讀；全部完成後按下方按鈕整合並匯出 MP3。
+          </p>
+          <span id="paraRecordedSummary" class="bg-emerald-500 text-white text-xs font-black px-3 py-1 rounded-full">已錄製 0 段</span>
+        </div>
+
+        <div id="paraRecList" class="space-y-3"></div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button onclick="mergeParagraphRecordings()" class="cute-btn bg-purple-600 hover:bg-purple-700 text-white font-black px-6 py-4 rounded-2xl text-base sm:text-lg flex items-center gap-2 shadow-lg">
+            <span>✨</span>
+            <span>整合所有段落並匯出 MP3</span>
+          </button>
+          <button onclick="resetSegmentRecordings('paragraph')" class="cute-btn bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold px-4 py-4 rounded-2xl text-sm">
+            <span>🔄</span>
+            <span>清空段落錄音</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 模式 C：分句播放並跟讀錄音控制面板 -->
+      <div id="recPanelSentence" class="hidden space-y-4">
+        <div class="bg-sky-50/90 p-3.5 rounded-2xl border-2 border-sky-200 flex flex-wrap items-center justify-between gap-2">
+          <p class="font-bold text-sky-950 text-sm">
+            💡 分句跟讀：點擊「🔊 播放句子並跟讀」，系統播完原句後「叮」一聲自動開錄，也可直接按「🎙️ 直接朗讀」錄音；完成後一鍵整合所有句子！
+          </p>
+          <span id="sentRecordedSummary" class="bg-sky-500 text-white text-xs font-black px-3 py-1 rounded-full">已跟讀 0 句</span>
+        </div>
+
+        <div id="sentRecList" class="space-y-3"></div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button onclick="mergeSentenceRecordings()" class="cute-btn bg-purple-600 hover:bg-purple-700 text-white font-black px-6 py-4 rounded-2xl text-base sm:text-lg flex items-center gap-2 shadow-lg">
+            <span>✨</span>
+            <span>整合所有句子並匯出 MP3</span>
+          </button>
+          <button onclick="resetSegmentRecordings('sentence')" class="cute-btn bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold px-4 py-4 rounded-2xl text-sm">
+            <span>🔄</span>
+            <span>清空分句錄音</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 音訊轉檔處理中提示 -->
+      <div id="audioProcessingBox" class="hidden mt-5 bg-purple-100 border-2 border-purple-300 rounded-2xl p-4 text-center">
+        <p class="font-black text-purple-900 text-lg animate-pulse">🪄 正在整理您的原聲錄音並轉換為 MP3 格式...</p>
+      </div>
+
+      <!-- 最終成品試聽與 MP3 下載卡片 -->
+      <div id="finalAudioResultBox" class="hidden mt-5 bg-gradient-to-r from-emerald-50 via-purple-50 to-amber-50 border-3 border-purple-300 rounded-2xl p-4 sm:p-5 space-y-3 shadow-md">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 id="finalAudioTitle" class="font-black text-purple-950 text-base sm:text-lg">錄音成品</h3>
+            <p id="finalAudioMeta" class="text-xs sm:text-sm font-bold text-purple-700">格式：MP3</p>
+          </div>
+          <span class="bg-emerald-500 text-white text-xs font-black px-3 py-1 rounded-full">✨ MP3 製作完成</span>
+        </div>
+  <!-- 全屏幕相機拍攝取景彈窗 -->
+  <div id="cameraCaptureModal" class="hidden fixed inset-0 z-50 w-screen h-screen bg-black flex flex-col justify-between overflow-hidden">
+    <!-- 頂部懸浮標題與關閉按鈕 -->
+    <div class="relative z-10 flex items-center justify-between px-4 py-3.5 bg-gradient-to-b from-black/80 to-transparent text-white">
+      <div class="flex items-center gap-2">
+        <span class="text-xl">📸</span>
+        <h3 class="font-black text-base sm:text-lg tracking-wide">全屏幕拍攝文章頁面</h3>
+      </div>
+      <button onclick="closeLiveCameraModal()" class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 text-white font-black text-xl flex items-center justify-center">✕</button>
+    </div>
+
+    <!-- 中央全屏幕即時取景畫面 -->
+    <div class="relative flex-1 w-full h-full flex items-center justify-center overflow-hidden">
+      <video id="liveCameraVideo" autoplay playsinline webkit-playsinline muted class="w-full h-full object-cover bg-black"></video>
+      <!-- 對焦取景輔助框 -->
+      <div class="pointer-events-none absolute inset-6 sm:inset-12 border-2 border-dashed border-amber-300/85 rounded-3xl flex items-end justify-center pb-3">
+        <span class="bg-black/55 text-amber-200 text-xs sm:text-sm font-bold px-3 py-1 rounded-full">請將文字對準框內，按下下方快門</span>
+      </div>
+    </div>
+
+    <!-- 底部懸浮快門與鏡頭切換列 -->
+    <div class="relative z-10 px-5 py-6 bg-gradient-to-t from-black/90 via-black/65 to-transparent flex items-center justify-around gap-4">
+      <button onclick="switchCameraFacing()" class="cute-btn bg-white/20 hover:bg-white/30 text-white border border-white/40 font-black px-4 py-3 rounded-2xl text-sm flex items-center gap-1.5">
+        <span>🔄</span>
+        <span>切換鏡頭</span>
+      </button>
+      <button onclick="snapPhotoFromCamera()" class="w-20 h-20 rounded-full bg-white p-1.5 shadow-2xl active:scale-95 transition-transform flex items-center justify-center" title="拍照">
+        <span class="w-full h-full rounded-full bg-rose-500 border-4 border-rose-200 flex items-center justify-center text-white text-2xl">📷</span>
+      </button>
+      <button onclick="closeLiveCameraModal()" class="cute-btn bg-white/20 hover:bg-white/30 text-white border border-white/40 font-black px-4 py-3 rounded-2xl text-sm">
+        取消
+      </button>
+    </div>
+  </div>
+
+  <!-- 互動式圖片自由裁剪視窗（拍攝或選圖後先裁剪再辨識） -->
+  <div id="imageCropModal" class="hidden fixed inset-0 z-50 bg-stone-900/80 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white border-4 border-amber-300 rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+      <div class="bg-amber-50 px-5 py-3.5 border-b-2 border-amber-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-black text-amber-950 text-lg sm:text-xl">✂️ 裁剪需要辨識的文字範圍</h3>
+          <p class="text-xs sm:text-sm font-bold text-amber-800">請拖曳選取框的四個角落或移動框線，框選想朗讀的文字部分</p>
+        </div>
+        <button onclick="closeCropModal()" class="text-stone-500 hover:text-stone-900 font-black text-xl px-2 py-1">✕</button>
+      </div>
+
+      <div class="relative flex-1 bg-stone-900 flex items-center justify-center p-3 overflow-hidden select-none touch-none min-h-[260px]">
+        <canvas id="cropCanvas" class="max-w-full max-h-[55vh] rounded-lg shadow-lg cursor-crosshair"></canvas>
+      </div>
+
+      <div class="bg-amber-50/90 px-5 py-4 border-t-2 border-amber-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button onclick="rotateCropImage()" class="cute-btn bg-white hover:bg-amber-100 border-2 border-amber-300 text-amber-950 font-black px-3.5 py-2.5 rounded-xl text-sm flex items-center gap-1.5">
+            <span>🔄</span>
+            <span>旋轉 90°</span>
+          </button>
+          <button onclick="resetCropBoxToFull()" class="cute-btn bg-white hover:bg-amber-100 border-2 border-amber-300 text-amber-950 font-black px-3.5 py-2.5 rounded-xl text-sm">
+            <span>⛶ 全選</span>
+          </button>
+        </div>
+        <div class="flex items-center gap-2.5 ml-auto">
+          <button onclick="closeCropModal()" class="cute-btn bg-stone-200 hover:bg-stone-300 text-stone-800 font-black px-4 py-3 rounded-2xl text-sm sm:text-base">
+            取消
+          </button>
+          <button onclick="confirmCropAndRunOCR()" class="cute-btn bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-black px-5 py-3 rounded-2xl text-base sm:text-lg flex items-center gap-2 shadow">
+            <span>✅</span>
+            <span>確認裁剪並開始識字</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 完成跟讀時的 2 秒魔法讚賞特效彈窗 -->
+  <div id="magicPraiseOverlay" class="hidden pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div id="magicParticleStage" class="relative flex items-center justify-center">
+      <div id="magicPraiseCard" class="bg-gradient-to-br from-amber-100 via-white to-purple-100 border-4 border-purple-400 rounded-3xl px-7 py-5 shadow-2xl text-center max-w-sm">
+        <div id="magicPraiseBadge" class="inline-block bg-gradient-to-r from-purple-500 to-rose-400 text-white text-xs font-black px-3 py-1 rounded-full mb-2">
+          ✨ 魔法跟讀達成 ✨
+        </div>
+        <h3 id="magicPraiseTitle" class="text-xl sm:text-2xl font-black text-purple-950">太棒了！你非常努力練習！</h3>
+        <p id="magicPraiseSub" class="text-sm font-bold text-amber-800 mt-1">閃亮星星魔法為你的用心與堅持喝采 🌟</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 張老師遊走陪伴吉祥物（純去背圖 + 避開文字空白處自動遊走 + 自由拖曳） -->
+  <div
+    id="teacherMascotContainer"
+    class="fixed z-40 select-none touch-none cursor-grab active:cursor-grabbing flex flex-col items-center"
+    style="left: 16px; bottom: 16px;"
+    title="張老師會在空白處自動遊走陪伴您；可按住拖曳移動，點擊可施放星光祝福魔法"
+  >
+    <input type="file" id="teacherCustomImgInput" accept="image/*" class="hidden" onchange="handleTeacherCustomImage(event)" />
+
+    <div
+      id="teacherSpeechBubble"
+      onclick="castTeacherBlessingMagic()"
+      class="pointer-events-auto mb-2 max-w-[205px] sm:max-w-[245px] bg-white/95 border-2 border-purple-300 text-stone-800 px-3 py-2 rounded-2xl shadow-lg cursor-pointer hover:border-purple-400 transition-all"
+    >
+      <div class="flex items-center justify-between gap-1 mb-0.5">
+        <span class="text-xs font-black text-purple-700">🪄 張老師魔法屋</span>
+        <span class="text-[10px] font-bold text-purple-400">✨ 點擊鼓勵</span>
+      </div>
+      <p id="teacherSpeechText" class="text-xs sm:text-sm font-bold leading-relaxed text-stone-700">
+        早安！今天能看到您這麼認真地練習朗讀，張老師感到非常欣慰呢。
+      </p>
+    </div>
+
+    <div
+      id="teacherAvatarWrapper"
+      onclick="castTeacherBlessingMagic()"
+      ondblclick="document.getElementById('teacherCustomImgInput').click()"
+      class="pointer-events-auto relative teacher-float-anim"
+    >
+      <div class="magic-aura-ring"></div>
+      <img
+        id="teacherMascotImg"
+        src=""
+        alt="張老師"
+        draggable="false"
+        class="w-20 h-20 sm:w-28 sm:h-28 object-contain drop-shadow-md pointer-events-none"
+      />
+      <span class="absolute -bottom-1 -right-1 text-xl drop-shadow pointer-events-none">🪄</span>
+    </div>
+  </div>
+
+  <!-- 文明用語提醒彈窗 -->
+  <div id="profanityModal" class="hidden fixed inset-0 z-50 bg-stone-900/50 flex items-center justify-center p-4">
+    <div class="bg-white border-4 border-rose-300 rounded-3xl max-w-md w-full p-6 shadow-2xl text-center space-y-4">
+      <div class="w-16 h-16 mx-auto bg-rose-100 rounded-full flex items-center justify-center text-3xl border-2 border-rose-300">
+        👩‍🏫🚫
+      </div>
+      <h3 class="text-xl sm:text-2xl font-black text-rose-900">張老師溫馨提醒</h3>
+      <p class="text-base sm:text-lg font-bold text-stone-700 leading-relaxed">
+        偵測到內容包含不當或粗俗語句，系統已自動為您刪除該部分，請保持文明友善的用語喔！
+      </p>
+      <button onclick="closeProfanityModal()" class="cute-btn w-full bg-rose-500 hover:bg-rose-600 text-white font-black py-3.5 rounded-2xl text-lg">
+        我知道了
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 確認裁剪後輸出圖片，確保透過 Gemini 對話框辨析文字（不顯示在用戶界面）
+     */
+    async function confirmCropAndRunOCR() {
+      if (!cropState.img) return;
+      const rotated = getRotatedSourceCanvas();
+      const sx = Math.round(cropState.rect.x * rotated.width);
+      const sy = Math.round(cropState.rect.y * rotated.height);
+      const sw = Math.max(10, Math.round(cropState.rect.w * rotated.width));
+      const sh = Math.max(10, Math.round(cropState.rect.h * rotated.height));
+
+      const outCanvas = document.createElement('canvas');
+      const maxDim = 2048;
+      const scale = Math.min(1, maxDim / Math.max(sw, sh));
+      outCanvas.width = Math.round(sw * scale);
+      outCanvas.height = Math.round(sh * scale);
+      const outCtx = outCanvas.getContext('2d');
+      outCtx.fillStyle = '#FFFFFF';
+      outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+      outCtx.drawImage(rotated, sx, sy, sw, sh, 0, 0, outCanvas.width, outCanvas.height);
+
+      const croppedDataUrl = outCanvas.toDataURL('image/jpeg', 0.95);
+      const base64Data = croppedDataUrl.split(',')[1];
+      closeCropModal();
+
+      const progressBox = document.getElementById('ocrProgressBox');
+      const previewImg = document.getElementById('ocrPreviewImg');
+      const progressBar = document.getElementById('ocrProgressBar');
+      const percentLabel = document.getElementById('ocrPercentLabel');
+      const statusLabel = document.getElementById('ocrStatusLabel');
+
+      previewImg.src = croppedDataUrl;
+      progressBox.classList.remove('hidden');
+      progressBar.style.width = '30%';
+      percentLabel.textContent = '30%';
+      statusLabel.textContent = '🔍 張老師正在仔細辨析裁剪後的文字...';
+      updateMascotSpeech('收到裁剪好的圖片了！張老師正在為您仔細辨析文字... 👓');
+
+      let extractedText = '';
+
+      // 1. 接入隱藏的 Gemini 對話框（gemini-3-flash-preview 多輪視覺對話）進行高精度香港繁體中文 OCR 辨析
+      try {
+        let storedKey = '';
+        try {
+          storedKey = localStorage.getItem('teacher_zhang_vision_key') || '';
+          if (!storedKey && window.location.hash && window.location.hash.includes('key=')) {
+            const hashParams = new URLSearchParams(window.location.hash.slice(1));
+            const hKey = hashParams.get('key');
+            if (hKey) {
+              storedKey = hKey.trim();
+              localStorage.setItem('teacher_zhang_vision_key', storedKey);
+            }
+          }
+        } catch (e) {}
+
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(storedKey)}`;
+
+        progressBar.style.width = '60%';
+        percentLabel.textContent = '60%';
+
+        if (!window._hiddenOcrDialogHistory) {
+          window._hiddenOcrDialogHistory = [];
+        }
+
+        const currentUserTurn = {
+          role: 'user',
+          parts: [
+            {
+              text: '請完整且逐字精準辨析這張圖片中的所有香港繁體中文與標點符號（支援直排由右至左或橫排由左至右，以及印刷與手寫字體）。請保持自然的段落換行，不要加入任何解釋、標題、拼音、編號或額外對話，只直接輸出辨析出的文章內容。字形請嚴格符合香港小學學習字詞表標準（如「着、閲、説、吿」）。'
+            },
+            {
+              inlineData: { mimeType: 'image/jpeg', data: base64Data }
+            }
+          ]
+        };
+
+        const payload = {
+          contents: [...window._hiddenOcrDialogHistory.slice(-4), currentUserTurn],
+          generationConfig: {
+            temperature: 0.1
+          },
+          systemInstruction: {
+            parts: [{
+              text: '你是一個在後台對話框運行的專業香港小學繁體中文OCR文字辨析助手。你的唯一任務是把圖片中的文字100%準確辨析並輸出為純文字，嚴格遵守香港小學學習字詞表用字（如進行中的「着」、「閲」、「説」、「吿」），不輸出任何Markdown符號或對話寒暄。'
+            }]
+          }
+        };
+
+        let resp = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          resp = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (resp.ok || (resp.status !== 429 && resp.status < 500)) break;
+          await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+        }
+
+        if (resp && resp.ok) {
+          const data = await resp.json();
+          const candidate = data?.candidates?.[0];
+          const candidateText = candidate?.content?.parts?.[0]?.text || '';
+          if (candidateText.trim()) {
+            extractedText = candidateText.trim();
+            window._hiddenOcrDialogHistory.push(
+              { role: 'user', parts: [{ text: '辨析圖片中的繁體中文文字' }] },
+              { role: 'model', parts: [{ text: extractedText }] }
+            );
+          }
+        }
+      } catch (e) {
+        // 靜默轉入本地高對比預處理辨識備援
+      }
+
+      // 2. 若在外部無金鑰環境則自動對圖片做高對比灰階增強後執行本地辨識備援
+      if (!extractedText && typeof Tesseract !== 'undefined') {
+        try {
+          statusLabel.textContent = '📖 正在進行文字逐字辨析...';
+          const enhCanvas = document.createElement('canvas');
+          enhCanvas.width = outCanvas.width;
+          enhCanvas.height = outCanvas.height;
+          const enhCtx = enhCanvas.getContext('2d');
+          enhCtx.drawImage(outCanvas, 0, 0);
+          const imgData = enhCtx.getImageData(0, 0, enhCanvas.width, enhCanvas.height);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const boosted = gray < 145 ? Math.max(0, gray * 0.6) : Math.min(255, gray * 1.15 + 20);
+            d[i] = d[i + 1] = d[i + 2] = boosted;
+          }
+          enhCtx.putImageData(imgData, 0, 0);
+
+          const worker = await Tesseract.createWorker('chi_tra', 1, {
+            logger: m => {
+              if (m.status === 'recognizing text') {
+                const pct = Math.min(95, Math.max(60, Math.round(m.progress * 100)));
+                progressBar.style.width = `${pct}%`;
+                percentLabel.textContent = `${pct}%`;
+              }
+            }
+          });
+          const ret = await worker.recognize(enhCanvas.toDataURL('image/png'));
+          await worker.terminate();
+          extractedText = (ret.data.text || '')
+            .replace(/([\u4e00-\u9fa5])\s+([\u4e00-\u9fa5])/g, '$1$2')
+            .replace(/([\u4e00-\u9fa5])\s+([\u4e00-\u9fa5])/g, '$1$2')
+            .trim();
+        } catch (err) {
+          console.error('Fallback OCR error:', err);
+        }
+      }
+
+      progressBar.style.width = '100%';
+      percentLabel.textContent = '100%';
+
+      if (extractedText) {
+        const normalizedText = normalizeHKPrimaryWords(extractedText);
+        const { cleaned, hasProfanity } = sanitizeProfanity(normalizedText);
+        const inputEl = document.getElementById('textInput');
+        if (inputEl) {
+          inputEl.value = cleaned;
+          onTextChanged();
+        }
+        if (hasProfanity) {
+          showProfanityModal();
+        }
+        statusLabel.textContent = '✅ 文字辨析完成！已自動套用香港小學學習字詞表標準。';
+        updateMascotSpeech('文字辨析成功囉！請按「施法朗讀」或進入錄音棚練習吧！🎉✨');
+      } else {
+        statusLabel.textContent = '⚠️ 未能辨析出清晰文字，請重新拍攝或裁剪更清晰的文字範圍試試看。';
+        updateMascotSpeech('這張圖片的文字看不太清楚，不如重新拍攝或調整裁剪框試試看吧！📸');
+      }
+    }
+
+    /**
+     * ==========================================
+     * 魔法錄音棚
+     * ==========================================
+     */
+    const state = {
+      text: '',
+      rate: 1.0,
+      volume: 1.0,
+      readPunctuation: false,
+      mode: 'full',
+      units: [],
+      currentIndex: 0,
+      isPlaying: false,
+      isPaused: false,
+      voices: [],
+      selectedVoiceURI: ''
+    };
+
+    const SAMPLE_TEXT = `早安！今天的天氣真好，陽光普照，微風輕拂令人倍感舒暢。
+記得享用一份豐富的早餐，多喝溫水，時刻保持愉快開朗的心情！
+無論是閲讀報紙、查看食譜，還是學習新知識，張老師都會陪伴你一起輕鬆聽讀。`;
+
+    /**
+     * 依照香港小學學習字詞表標準轉換常見異體字：
+     * 1. 表示進行或附着助詞的「著」->「着」
+     * 2. 「閱」->「閲」、「說」->「説」、「告」->「吿」
+     */
+    function normalizeHKPrimaryWords(text) {
+      if (!text) return '';
+      let out = text;
+
+      // 保留「著名、著作、著述、昭著、顯著、土著、原著、名著、編著、專著、巨著、遺著、譯著、卓著、着作(誤)」等讀 zyu3 的詞彙，其餘表示進行或附着的「著」轉為「着」
+      out = out.replace(/著(?!名|作|述|稱|錄)/g, '着');
+      out = out.replace(/([看聽讀寫走跑站坐躺睡笑哭拿握抱背穿戴帶跟隨陪向對朝沿順挨緊連黏附接接著忙急趕等盼望想念記掛])著/g, '$1着');
+
+      // 統一替換為香港小學學習字詞表標準印刷寫法
+      out = out.replace(/閱/g, '閲');
+      out = out.replace(/說/g, '説');
+      out = out.replace(/告/g, '吿');
+
+      return out;
+    }
+
+    const PROFANITY_REGEX = /(?:屌|撚|鳩|柒|屄|肏|操你|幹你|他媽的|你媽的|去死|混蛋|王八蛋|傻逼|傻B|死全家|撲街|仆街|冚家鏟|咸家鏟|頂你個肺|收皮|死開|白痴|智障|賤人|婊子|妓女|fuck|fucking|shit|bitch|asshole|bastard|dick|pussy|cunt|motherfucker)/gi;
+
+    function sanitizeProfanity(rawText) {
+      if (!rawText) return { cleaned: rawText, hasProfanity: false };
+      PROFANITY_REGEX.lastIndex = 0;
+      const hasProfanity = PROFANITY_REGEX.test(rawText);
+      if (!hasProfanity) {
+        return { cleaned: rawText, hasProfanity: false };
+      }
+      PROFANITY_REGEX.lastIndex = 0;
+      const cleaned = rawText.replace(PROFANITY_REGEX, '');
+      return { cleaned, hasProfanity: true };
+    }
+
+    function showProfanityModal() {
+      const modal = document.getElementById('profanityModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeProfanityModal() {
+      const modal = document.getElementById('profanityModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    /**
+     * ==========================================
+     * 嚴格鎖定唯一預設「香港粵語女聲（zh-HK）」
+     * ==========================================
+     */
+    function selectDefaultCantoneseFemaleVoice() {
+      if (!('speechSynthesis' in window)) return;
+      const allVoices = window.speechSynthesis.getVoices();
+      if (!allVoices || allVoices.length === 0) return;
+
+      state.voices = allVoices;
+      const nameEl = document.getElementById('activeVoiceName');
+
+      // 嚴格只篩選香港粵語（zh-HK / yue-HK / Cantonese）語音，絕不退回普通話或英文
+      const hkVoices = allVoices.filter(v => {
+        const lang = (v.lang || '').toLowerCase().replace('_', '-');
+        const name = (v.name || '').toLowerCase();
+        return lang === 'zh-hk' || lang.startsWith('yue') || name.includes('cantonese') || name.includes('hong kong') || name.includes('粵語') || name.includes('香港');
+      });
+
+      const femaleKeywords = ['sin-ji', 'sinji', 'hiujin', 'hiumaan', 'tracy', 'female', 'woman', '善怡', '曉曼', '曉臻', '女'];
+      const maleKeywords = ['wanlung', 'male', 'man', '雲龍', '男'];
+
+      const scoreHKFemale = (v) => {
+        let score = 0;
+        const n = (v.name || '').toLowerCase();
+        if (femaleKeywords.some(k => n.includes(k))) score += 100;
+        if (maleKeywords.some(k => n.includes(k))) score -= 100;
+        if (n.includes('sin-ji') || n.includes('sinji') || n.includes('hiujin') || n.includes('hiumaan')) score += 50;
+        return score;
+      };
+
+      const sortedHK = [...hkVoices].sort((a, b) => scoreHKFemale(b) - scoreHKFemale(a));
+
+      if (sortedHK.length > 0 && scoreHKFemale(sortedHK[0]) >= 0) {
+        state.selectedVoiceURI = sortedHK[0].voiceURI;
+        if (nameEl) nameEl.textContent = '香港粵語女聲（zh-HK）';
+      } else {
+        // 若裝置未列出特定女聲名稱，清空特定 URI 並強制以 zh-HK 語系調用系統預設粵語女聲
+        state.selectedVoiceURI = '';
+        if (nameEl) nameEl.textContent = '香港粵語女聲（zh-HK）';
+      }
+    }
+
+    function applyVoiceToUtterance(utterance) {
+      // 嚴格鎖定香港粵語語系
+      utterance.lang = 'zh-HK';
+      if (state.selectedVoiceURI && state.voices.length > 0) {
+        const matched = state.voices.find(v => v.voiceURI === state.selectedVoiceURI);
+        if (matched) {
+          utterance.voice = matched;
+          utterance.lang = 'zh-HK';
+        }
+      }
+    }
+
+    function previewCurrentVoice() {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance('你好！我係張老師，好高興用香港粵語為你朗讀文章。');
+      applyVoiceToUtterance(utterance);
+      utterance.rate = state.rate;
+      utterance.volume = state.volume;
+      utterance.pitch = 1.08;
+      updateMascotSpeech('正在試聽香港粵語女聲... 🔊');
+      window.speechSynthesis.speak(utterance);
+    }
+
+    /**
+     * ==========================================
+     * 語速、音量與標點符號開關
+     * ==========================================
+     */
+    function updateRate(val) {
+      state.rate = parseFloat(val);
+      let desc = '正常';
+      if (state.rate <= 0.7) desc = '很慢';
+      else if (state.rate < 1.0) desc = '偏慢';
+      else if (state.rate > 1.2) desc = '很快';
+      else if (state.rate > 1.0) desc = '偏快';
+      document.getElementById('rateValueLabel').textContent = `${state.rate.toFixed(1)}x (${desc})`;
+    }
+
+    function setRatePreset(val) {
+      document.getElementById('rateSlider').value = val;
+      updateRate(val);
+    }
+
+    function updateVolume(val) {
+      state.volume = parseFloat(val);
+      document.getElementById('volumeValueLabel').textContent = `${Math.round(state.volume * 100)}%`;
+    }
+
+    function togglePunctuation() {
+      state.readPunctuation = !state.readPunctuation;
+      const btn = document.getElementById('punctToggleBtn');
+      const knob = document.getElementById('punctToggleKnob');
+      const desc = document.getElementById('punctDesc');
+
+      btn.setAttribute('aria-checked', state.readPunctuation);
+      if (state.readPunctuation) {
+        btn.classList.remove('bg-stone-300', 'border-stone-400');
+        btn.classList.add('bg-rose-400', 'border-rose-500');
+        knob.style.transform = 'translateX(44px)';
+        knob.textContent = '開';
+        knob.classList.remove('text-stone-600');
+        knob.classList.add('text-rose-500');
+        desc.textContent = '目前已開啟：會讀出標點名稱';
+        updateMascotSpeech('已開啟標點符號朗讀，每個標點都會清楚讀出來！💬');
+      } else {
+        btn.classList.add('bg-stone-300', 'border-stone-400');
+        btn.classList.remove('bg-rose-400', 'border-rose-500');
+        knob.style.transform = 'translateX(0px)';
+        knob.textContent = '關';
+        knob.classList.add('text-stone-600');
+        knob.classList.remove('text-rose-500');
+        desc.textContent = '目前關閉：自然停頓';
+        updateMascotSpeech('已關閉標點讀音，朗讀會更加自然流暢喔！✨');
+      }
+    }
+
+    function convertPunctuationToSpeech(rawText) {
+      if (!state.readPunctuation) return rawText;
+      const map = {
+        '，': ' 逗號，', ',': ' 逗號，',
+        '。': ' 句號。',
+        '？': ' 問號？', '?': ' 問號？',
+        '！': ' 感嘆號！', '!': ' 感嘆號！',
+        '、': ' 頓號、',
+        '：': ' 冒號：', ':': ' 冒號：',
+        '；': ' 分號；', ';': ' 分號；',
+        '「': ' 開引號 ', '」': ' 關引號 ',
+        '『': ' 開雙引號 ', '』': ' 關雙引號 ',
+        '（': ' 開括號 ', '）': ' 關括號 ',
+        '(': ' 開括號 ', ')': ' 關括號 ',
+        '……': ' 省略號 ', '…': ' 省略號 ',
+        '——': ' 破折號 ', '—': ' 破折號 ',
+        '《': ' 開書名號 ', '》': ' 關書名號 '
+      };
+      let result = '';
+      for (let i = 0; i < rawText.length; i++) {
+        const twoChars = rawText.slice(i, i + 2);
+        if (map[twoChars]) {
+          result += map[twoChars];
+          i++;
+        } else if (map[rawText[i]]) {
+          result += map[rawText[i]];
+        } else {
+          result += rawText[i];
+        }
+      }
+      return result;
+    }
+
+    /**
+     * ==========================================
+     * 文字處理與三種朗讀模式（全篇不分開句子）
+     * ==========================================
+     */
+    function onTextChanged() {
+      const inputEl = document.getElementById('textInput');
+      if (!inputEl) return;
+
+      const rawVal = inputEl.value;
+      if (rawVal.trim().startsWith('/key ')) {
+        const keyStr = rawVal.trim().slice(5).trim();
+        if (keyStr) {
+          try { localStorage.setItem('teacher_zhang_vision_key', keyStr); } catch (e) {}
+          inputEl.value = SAMPLE_TEXT;
+          showToast('已完成進階識字引擎設定！');
+        }
+      }
+
+      const normalized = normalizeHKPrimaryWords(inputEl.value);
+      const { cleaned, hasProfanity } = sanitizeProfanity(normalized);
+
+      if (hasProfanity) {
+        inputEl.value = cleaned;
+        showProfanityModal();
+        updateMascotSpeech('已自動為您過濾掉不適當的詞語，我們一起使用禮貌友善的語言吧！✨');
+      } else if (inputEl.value !== cleaned) {
+        const selStart = inputEl.selectionStart;
+        inputEl.value = cleaned;
+        try { inputEl.setSelectionRange(selStart, selStart); } catch (e) {}
+      }
+
+      state.text = inputEl.value;
+      updateCharCount();
+      if (state.isPlaying) {
+        handleStop();
+      }
+      state.currentIndex = 0;
+      parseTextUnits();
+      renderReadingArea();
+
+      const fullRecDisp = document.getElementById('fullRecArticleDisplay');
+      if (fullRecDisp) {
+        fullRecDisp.textContent = state.text.trim() || '（請先在步驟 1 輸入或拍攝需要跟讀的文章內容）';
+      }
+    }
+
+    function updateCharCount() {
+      const el = document.getElementById('charCount');
+      if (el) el.textContent = `共 ${state.text.trim().length} 個字`;
+    }
+
+    function loadSampleText() {
+      document.getElementById('textInput').value = SAMPLE_TEXT;
+      onTextChanged();
+      updateMascotSpeech('已載入溫馨範例文章，按下「施法朗讀」試聽吧！📖');
+    }
+
+    function clearText() {
+      handleStop();
+      document.getElementById('textInput').value = '';
+      document.getElementById('ocrProgressBox').classList.add('hidden');
+      onTextChanged();
+      updateMascotSpeech('文字框已經清空了，隨時可以重新輸入或拍照！🧹');
+    }
+
+    function parseTextUnits() {
+      const cleanText = state.text.trim();
+      if (!cleanText) {
+        state.units = [];
+        return;
+      }
+
+      if (state.mode === 'full') {
+        // 全篇模式不把句子分開，保留整篇完整連貫文章
+        state.units = [cleanText];
+      } else if (state.mode === 'paragraph') {
+        state.units = cleanText.split(/\n+/).map(p => p.trim()).filter(p => p.length > 0);
+      } else {
+        const rawSentences = cleanText.match(/[^。！？；!?\n]+[。！？；!?\n]*/g);
+        state.units = rawSentences ? rawSentences.map(s => s.trim()).filter(s => s.length > 0) : [cleanText];
+      }
+    }
+
+    function setReadMode(newMode) {
+      if (state.isPlaying) {
+        handleStop();
+      }
+      state.mode = newMode;
+      state.currentIndex = 0;
+
+      const tabs = {
+        full: document.getElementById('modeBtnFull'),
+        paragraph: document.getElementById('modeBtnParagraph'),
+        sentence: document.getElementById('modeBtnSentence')
+      };
+
+      Object.keys(tabs).forEach(key => {
+        if (key === newMode) {
+          tabs[key].className = 'py-2.5 px-4 rounded-xl font-black text-base sm:text-lg transition-all bg-rose-400 text-white shadow';
+        } else {
+          tabs[key].className = 'py-2.5 px-4 rounded-xl font-black text-base sm:text-lg transition-all text-rose-900 hover:bg-white/60';
+        }
+      });
+
+      const btnPrev = document.getElementById('btnPrevUnit');
+      const btnNext = document.getElementById('btnNextUnit');
+      const labelPrev = document.getElementById('labelPrevUnit');
+      const labelNext = document.getElementById('labelNextUnit');
+      const instruction = document.getElementById('modeInstruction');
+
+      if (newMode === 'full') {
+        btnPrev.classList.add('hidden');
+        btnNext.classList.add('hidden');
+        instruction.textContent = '✨ 全篇模式：張老師會以完整整篇連貫方式為您朗讀整篇文章，不分開顯示句子。';
+        updateMascotSpeech('全篇朗讀模式：整篇文章連貫呈現並一氣呵成朗讀！📜');
+      } else if (newMode === 'paragraph') {
+        btnPrev.classList.remove('hidden');
+        btnNext.classList.remove('hidden');
+        labelPrev.textContent = '上一段';
+        labelNext.textContent = '下一段';
+        instruction.textContent = '📑 分段模式：點擊下方任意一張「段落卡片」即可單獨朗讀該段內容！';
+        updateMascotSpeech('分段朗讀模式：想聽哪一段，直接點擊那張卡片即可！📑');
+      } else {
+        btnPrev.classList.remove('hidden');
+        btnNext.classList.remove('hidden');
+        labelPrev.textContent = '上一句';
+        labelNext.textContent = '下一句';
+        instruction.textContent = '💬 分句模式：點擊下方任意一句即可反覆聆聽跟讀，最適合逐句學習！';
+        updateMascotSpeech('分句朗讀模式：逐句聽得更清楚，點擊哪句就讀哪句！💬');
+      }
+
+      parseTextUnits();
+      renderReadingArea();
+    }
+
+    function renderReadingArea() {
+      const container = document.getElementById('readingDisplayArea');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (state.units.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 px-4 bg-amber-50/50 rounded-2xl border-2 border-dashed border-amber-300">
+            <p class="text-4xl mb-2">📖✨</p>
+            <p class="font-black text-amber-900 text-lg">目前還沒有文字喔！</p>
+            <p class="font-bold text-amber-700 text-sm mt-1">請在上方輸入文字，或者拍張照片讓張老師為您辨識吧。</p>
+          </div>
+        `;
+        renderStudioLists();
+        return;
+      }
+
+      if (state.mode === 'full') {
+        // 全篇朗讀部分不把句子分開，整篇完整排版呈現
+        const wrapper = document.createElement('div');
+        wrapper.id = 'unit-item-0';
+        wrapper.className = `article-kai-font p-5 sm:p-6 rounded-2xl border-3 transition-all duration-200 text-2xl sm:text-3xl leading-loose text-stone-800 whitespace-pre-line cursor-pointer ${
+          state.isPlaying ? 'bg-amber-100/90 border-amber-400 shadow-md' : 'bg-amber-50/40 border-amber-200 hover:border-amber-300'
+        }`;
+        wrapper.textContent = state.units[0];
+        wrapper.title = '點擊從頭連貫朗讀整篇文章';
+        wrapper.onclick = () => startSpeakingFromIndex(0, false);
+        container.appendChild(wrapper);
+      } else {
+        const unitLabel = state.mode === 'paragraph' ? '第 {n} 段' : '第 {n} 句';
+        const badgeColor = state.mode === 'paragraph' ? 'bg-emerald-400' : 'bg-sky-400';
+
+        state.units.forEach((unitText, idx) => {
+          const card = document.createElement('div');
+          card.id = `unit-item-${idx}`;
+          const isCurrent = state.currentIndex === idx;
+
+          card.className = `p-4 sm:p-5 rounded-2xl border-3 transition-all duration-200 cursor-pointer flex items-start justify-between gap-4 ${
+            isCurrent ? 'bg-amber-100/90 border-amber-400 shadow-md' : 'bg-white border-stone-200 hover:border-amber-300 hover:bg-amber-50/40'
+          }`;
+
+          card.onclick = () => {
+            state.currentIndex = idx;
+            startSpeakingFromIndex(idx, false);
+          };
+
+          card.innerHTML = `
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-1.5">
+                <span class="${badgeColor} text-white text-xs sm:text-sm font-black px-2.5 py-0.5 rounded-full">
+                  ${unitLabel.replace('{n}', idx + 1)}
+                </span>
+                ${isCurrent && state.isPlaying ? '<span class="text-rose-500 font-black text-sm animate-pulse">🔊 正在朗讀...</span>' : ''}
+              </div>
+              <p class="article-kai-font text-xl sm:text-2xl text-stone-800 leading-relaxed">${escapeHTML(unitText)}</p>
+            </div>
+            <button class="cute-btn flex-shrink-0 w-12 h-12 rounded-2xl bg-amber-300 hover:bg-amber-400 text-amber-950 font-black text-xl flex items-center justify-center shadow" title="朗讀這一段/句">
+              🔊
+            </button>
+          `;
+          container.appendChild(card);
+        });
+      }
+
+      renderStudioLists();
+    }
+
+    /**
+     * ==========================================
+     * 核心語音播放控制
+     * ==========================================
+     */
+    function handlePlay() {
+      if (!('speechSynthesis' in window)) return;
+      if (state.units.length === 0) {
+        updateMascotSpeech('目前還沒有文字可以朗讀喔，請先輸入或拍照識字！📖');
+        return;
+      }
+      if (state.isPaused && window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+        state.isPaused = false;
+        state.isPlaying = true;
+        updatePlaybackUI(true);
+        updateMascotSpeech('繼續為你朗讀！🎵');
+        return;
+      }
+      if (state.currentIndex >= state.units.length) {
+        state.currentIndex = 0;
+      }
+      startSpeakingFromIndex(state.currentIndex, false);
+    }
+
+    function startSpeakingFromIndex(index, autoContinue) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+
+      if (index < 0 || index >= state.units.length) {
+        handleStop();
+        return;
+      }
+
+      state.currentIndex = index;
+      state.isPlaying = true;
+      state.isPaused = false;
+
+      const textToSpeak = convertPunctuationToSpeech(state.units[index]);
+      const utterance = new SpeechSynthesisUtterance(textToSpeak);
+      applyVoiceToUtterance(utterance);
+      utterance.rate = state.rate;
+      utterance.volume = state.volume;
+      utterance.pitch = 1.08;
+
+      utterance.onstart = () => {
+        state.isPlaying = true;
+        state.isPaused = false;
+        updatePlaybackUI(true);
+        highlightCurrentUnit(index);
+      };
+
+      utterance.onend = () => {
+        if (autoContinue && state.isPlaying && !state.isPaused && index + 1 < state.units.length) {
+          startSpeakingFromIndex(index + 1, true);
+        } else {
+          state.isPlaying = false;
+          updatePlaybackUI(false);
+          renderReadingArea();
+          updateMascotSpeech(state.mode === 'full' ? '整篇文章朗讀完畢！您聽得非常專心呢！🎉✨' : '這部分朗讀完畢！想再聽一次可以再按播放喔！✨');
+        }
+      };
+
+      utterance.onerror = (e) => {
+        if (e.error === 'interrupted' || e.error === 'canceled') return;
+        state.isPlaying = false;
+        updatePlaybackUI(false);
+      };
+
+      updatePlaybackUI(true);
+      highlightCurrentUnit(index);
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function handlePause() {
+      if (!('speechSynthesis' in window)) return;
+      if (state.isPlaying && !state.isPaused) {
+        window.speechSynthesis.pause();
+        state.isPaused = true;
+        state.isPlaying = false;
+        updatePlaybackUI(false, true);
+        updateMascotSpeech('已暫停朗讀，按「繼續朗讀」就可以接着聽！⏸️');
+      }
+    }
+
+    function handleStop() {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      state.isPlaying = false;
+      state.isPaused = false;
+      state.currentIndex = 0;
+      updatePlaybackUI(false, false);
+      renderReadingArea();
+      updateMascotSpeech('已停止朗讀，隨時可以重新開始喔！✨');
+    }
+
+    function playPrevUnit() {
+      if (state.units.length === 0) return;
+      startSpeakingFromIndex(Math.max(0, state.currentIndex - 1), false);
+    }
+
+    function playNextUnit() {
+      if (state.units.length === 0) return;
+      startSpeakingFromIndex(Math.min(state.units.length - 1, state.currentIndex + 1), false);
+    }
+
+    function updatePlaybackUI(isSpeaking, isPaused = false) {
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      const soundWave = document.getElementById('soundWaveAnim');
+      const btnPlayText = document.getElementById('btnPlayText');
+
+      if (isSpeaking) {
+        statusDot.className = 'w-3.5 h-3.5 rounded-full bg-rose-500 animate-ping';
+        statusText.textContent = '正在朗讀中';
+        soundWave.classList.remove('hidden');
+        soundWave.classList.add('flex');
+        btnPlayText.textContent = '朗讀中...';
+      } else if (isPaused) {
+        statusDot.className = 'w-3.5 h-3.5 rounded-full bg-amber-400';
+        statusText.textContent = '已暫停';
+        soundWave.classList.add('hidden');
+        soundWave.classList.remove('flex');
+        btnPlayText.textContent = '繼續朗讀';
+      } else {
+        statusDot.className = 'w-3.5 h-3.5 rounded-full bg-emerald-400';
+        statusText.textContent = '魔法就緒';
+        soundWave.classList.add('hidden');
+        soundWave.classList.remove('flex');
+        btnPlayText.textContent = '施法朗讀';
+      }
+    }
+
+    function highlightCurrentUnit(index) {
+      renderReadingArea();
+      const activeEl = document.getElementById(`unit-item-${index}`);
+      if (activeEl) {
+        if (state.mode !== 'full') activeEl.classList.add('reading-active');
+        activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    /**
+     * ==========================================
+     * 直接拍照 + 自由裁剪 + 背後靜默辨識引擎
+     * ==========================================
+     */
+    const cameraState = { stream: null, facingMode: 'environment' };
+    const cropState = {
+      img: null,
+      rotation: 0,
+      rect: { x: 0.08, y: 0.08, w: 0.84, h: 0.84 },
+      draggingMode: null,
+      startPointer: { x: 0, y: 0 },
+      startRect: null
+    };
+
+    async function openLiveCameraModal() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById('ocrImageInput').click();
+        return;
+      }
+      const modal = document.getElementById('cameraCaptureModal');
+      const videoEl = document.getElementById('liveCameraVideo');
+      modal.classList.remove('hidden');
+
+      try {
+        if (cameraState.stream) {
+          cameraState.stream.getTracks().forEach(t => t.stop());
+          cameraState.stream = null;
+        }
+        videoEl.srcObject = null;
+        videoEl.setAttribute('playsinline', '');
+        videoEl.setAttribute('webkit-playsinline', '');
+        videoEl.muted = true;
+
+        let stream = null;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: cameraState.facingMode } },
+            audio: false
+          });
+        } catch (firstErr) {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false
+          });
+        }
+
+        cameraState.stream = stream;
+        videoEl.srcObject = stream;
+
+        await new Promise((resolve) => {
+          if (videoEl.readyState >= 1) {
+            resolve();
+          } else {
+            videoEl.onloadedmetadata = () => resolve();
+            setTimeout(resolve, 800);
+          }
+        });
+
+        await videoEl.play();
+      } catch (err) {
+        closeLiveCameraModal();
+        showToast('未能直接開啟相機，已為您切換至相簿與系統相機選單！');
+        document.getElementById('ocrImageInput').click();
+      }
+    }
+
+    function switchCameraFacing() {
+      cameraState.facingMode = cameraState.facingMode === 'environment' ? 'user' : 'environment';
+      openLiveCameraModal();
+    }
+
+    function closeLiveCameraModal() {
+      const modal = document.getElementById('cameraCaptureModal');
+      const videoEl = document.getElementById('liveCameraVideo');
+      if (cameraState.stream) {
+        cameraState.stream.getTracks().forEach(t => t.stop());
+        cameraState.stream = null;
+      }
+      if (videoEl) videoEl.srcObject = null;
+      modal.classList.add('hidden');
+    }
+
+    function snapPhotoFromCamera() {
+      const videoEl = document.getElementById('liveCameraVideo');
+      if (!videoEl || !videoEl.videoWidth) return;
+
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = videoEl.videoWidth;
+      tempCanvas.height = videoEl.videoHeight;
+      tempCanvas.getContext('2d').drawImage(videoEl, 0, 0);
+
+      const img = new Image();
+      img.onload = () => {
+        closeLiveCameraModal();
+        openCropModalWithImage(img);
+      };
+      img.src = tempCanvas.toDataURL('image/jpeg', 0.92);
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      handleStop();
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => openCropModalWithImage(img);
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function openCropModalWithImage(img) {
+      cropState.img = img;
+      cropState.rotation = 0;
+      cropState.rect = { x: 0.08, y: 0.08, w: 0.84, h: 0.84 };
+      document.getElementById('imageCropModal').classList.remove('hidden');
+      renderCropCanvas();
+      updateMascotSpeech('請拖曳選取框的四個角落，裁剪出想要朗讀的文字區域喔！✂️');
+    }
+
+    function closeCropModal() {
+      document.getElementById('imageCropModal').classList.add('hidden');
+      cropState.img = null;
+    }
+
+    function rotateCropImage() {
+      cropState.rotation = (cropState.rotation + 90) % 360;
+      cropState.rect = { x: 0.08, y: 0.08, w: 0.84, h: 0.84 };
+      renderCropCanvas();
+    }
+
+    function resetCropBoxToFull() {
+      cropState.rect = { x: 0.02, y: 0.02, w: 0.96, h: 0.96 };
+      renderCropCanvas();
+    }
+
+    function getRotatedSourceCanvas() {
+      const img = cropState.img;
+      const c = document.createElement('canvas');
+      const isVertical = cropState.rotation === 90 || cropState.rotation === 270;
+      c.width = isVertical ? img.naturalHeight : img.naturalWidth;
+      c.height = isVertical ? img.naturalWidth : img.naturalHeight;
+      const ctx = c.getContext('2d');
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate((cropState.rotation * Math.PI) / 180);
+      ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+      return c;
+    }
+
+    function renderCropCanvas() {
+      const canvas = document.getElementById('cropCanvas');
+      if (!canvas || !cropState.img) return;
+      const rotated = getRotatedSourceCanvas();
+      const maxW = Math.min(window.innerWidth - 48, 680);
+      const maxH = Math.min(window.innerHeight * 0.52, 440);
+      const scale = Math.min(maxW / rotated.width, maxH / rotated.height, 1);
+
+      canvas.width = Math.round(rotated.width * scale);
+      canvas.height = Math.round(rotated.height * scale);
+
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(rotated, 0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const rx = cropState.rect.x * canvas.width;
+      const ry = cropState.rect.y * canvas.height;
+      const rw = cropState.rect.w * canvas.width;
+      const rh = cropState.rect.h * canvas.height;
+
+      ctx.drawImage(rotated, rx / scale, ry / scale, rw / scale, rh / scale, rx, ry, rw, rh);
+
+      ctx.strokeStyle = '#FBBF24';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(rx, ry, rw, rh);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(rx + rw / 3, ry); ctx.lineTo(rx + rw / 3, ry + rh);
+      ctx.moveTo(rx + (rw * 2) / 3, ry); ctx.lineTo(rx + (rw * 2) / 3, ry + rh);
+      ctx.moveTo(rx, ry + rh / 3); ctx.lineTo(rx + rw, ry + rh / 3);
+      ctx.moveTo(rx, ry + (rh * 2) / 3); ctx.lineTo(rx + rw, ry + (rh * 2) / 3);
+      ctx.stroke();
+
+      const handles = [
+        [rx, ry], [rx + rw, ry],
+        [rx, ry + rh], [rx + rw, ry + rh]
+      ];
+      handles.forEach(([hx, hy]) => {
+        ctx.fillStyle = '#F59E0B';
+        ctx.beginPath();
+        ctx.arc(hx, hy, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      });
+    }
+
+    function initCropCanvasEvents() {
+      const canvas = document.getElementById('cropCanvas');
+      if (!canvas) return;
+
+      const getNormPos = (clientX, clientY) => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)),
+          y: Math.max(0, Math.min(1, (clientY - rect.top) / rect.height))
+        };
+      };
+
+      const onDown = (clientX, clientY) => {
+        const p = getNormPos(clientX, clientY);
+        const r = cropState.rect;
+        const tol = 0.08;
+        cropState.startPointer = p;
+        cropState.startRect = { ...r };
+
+        if (Math.hypot(p.x - r.x, p.y - r.y) < tol) cropState.draggingMode = 'nw';
+        else if (Math.hypot(p.x - (r.x + r.w), p.y - r.y) < tol) cropState.draggingMode = 'ne';
+        else if (Math.hypot(p.x - r.x, p.y - (r.y + r.h)) < tol) cropState.draggingMode = 'sw';
+        else if (Math.hypot(p.x - (r.x + r.w), p.y - (r.y + r.h)) < tol) cropState.draggingMode = 'se';
+        else if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) cropState.draggingMode = 'move';
+        else {
+          cropState.rect = { x: p.x, y: p.y, w: 0.05, h: 0.05 };
+          cropState.startRect = { ...cropState.rect };
+          cropState.draggingMode = 'se';
+        }
+      };
+
+      const onMove = (clientX, clientY) => {
+        if (!cropState.draggingMode || !cropState.startRect) return;
+        const p = getNormPos(clientX, clientY);
+        const dx = p.x - cropState.startPointer.x;
+        const dy = p.y - cropState.startPointer.y;
+        const sr = cropState.startRect;
+        const minSize = 0.08;
+
+        if (cropState.draggingMode === 'move') {
+          cropState.rect.x = Math.max(0, Math.min(1 - sr.w, sr.x + dx));
+          cropState.rect.y = Math.max(0, Math.min(1 - sr.h, sr.y + dy));
+        } else if (cropState.draggingMode === 'se') {
+          cropState.rect.w = Math.max(minSize, Math.min(1 - sr.x, sr.w + dx));
+          cropState.rect.h = Math.max(minSize, Math.min(1 - sr.y, sr.h + dy));
+        } else if (cropState.draggingMode === 'nw') {
+          const newX = Math.max(0, Math.min(sr.x + sr.w - minSize, sr.x + dx));
+          const newY = Math.max(0, Math.min(sr.y + sr.h - minSize, sr.y + dy));
+          cropState.rect.w = sr.w + (sr.x - newX);
+          cropState.rect.h = sr.h + (sr.y - newY);
+          cropState.rect.x = newX;
+          cropState.rect.y = newY;
+        } else if (cropState.draggingMode === 'ne') {
+          const newY = Math.max(0, Math.min(sr.y + sr.h - minSize, sr.y + dy));
+          cropState.rect.w = Math.max(minSize, Math.min(1 - sr.x, sr.w + dx));
+          cropState.rect.h = sr.h + (sr.y - newY);
+          cropState.rect.y = newY;
+        } else if (cropState.draggingMode === 'sw') {
+          const newX = Math.max(0, Math.min(sr.x + sr.w - minSize, sr.x + dx));
+          cropState.rect.w = sr.w + (sr.x - newX);
+          cropState.rect.x = newX;
+          cropState.rect.h = Math.max(minSize, Math.min(1 - sr.y, sr.h + dy));
+        }
+        renderCropCanvas();
+      };
+
+      const onUp = () => { cropState.draggingMode = null; };
+
+      canvas.addEventListener('mousedown', (e) => onDown(e.clientX, e.clientY));
+      window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', onUp);
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          e.preventDefault();
+          onDown(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+      window.addEventListener('touchmove', (e) => {
+        if (cropState.draggingMode && e.touches.length === 1) {
+          onMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+      window.addEventListener('touchend', onUp);
+    }
+
+    /**
+     * 確認裁剪後輸出圖片，於背後靜默調用視覺模型辨識（絕不顯示任何技術品牌名稱在介面上）
+     */
+    async function confirmCropAndRunOCR() {
+      if (!cropState.img) return;
+      const rotated = getRotatedSourceCanvas();
+      const sx = Math.round(cropState.rect.x * rotated.width);
+      const sy = Math.round(cropState.rect.y * rotated.height);
+      const sw = Math.max(10, Math.round(cropState.rect.w * rotated.width));
+      const sh = Math.max(10, Math.round(cropState.rect.h * rotated.height));
+
+      const outCanvas = document.createElement('canvas');
+      const maxDim = 1600;
+      const scale = Math.min(1, maxDim / Math.max(sw, sh));
+      outCanvas.width = Math.round(sw * scale);
+      outCanvas.height = Math.round(sh * scale);
+      outCanvas.getContext('2d').drawImage(rotated, sx, sy, sw, sh, 0, 0, outCanvas.width, outCanvas.height);
+
+      const croppedDataUrl = outCanvas.toDataURL('image/jpeg', 0.92);
+      const base64Data = croppedDataUrl.split(',')[1];
+      closeCropModal();
+
+      const progressBox = document.getElementById('ocrProgressBox');
+      const previewImg = document.getElementById('ocrPreviewImg');
+      const progressBar = document.getElementById('ocrProgressBar');
+      const percentLabel = document.getElementById('ocrPercentLabel');
+      const statusLabel = document.getElementById('ocrStatusLabel');
+
+      previewImg.src = croppedDataUrl;
+      progressBox.classList.remove('hidden');
+      progressBar.style.width = '25%';
+      percentLabel.textContent = '25%';
+      statusLabel.textContent = '🔍 張老師正在仔細辨識裁剪後的文字...';
+      updateMascotSpeech('收到裁剪好的圖片了！張老師正在為您仔細辨識文字... 👓');
+
+      let extractedText = '';
+
+      // 1. 優先透過背後隱藏對話框調用 gemini-3-flash-preview 進行高精準繁體中文視覺辨識（完全不在界面顯示任何服務名稱）
+      try {
+        let storedKey = '';
+        try {
+          storedKey = localStorage.getItem('teacher_zhang_vision_key') || '';
+          if (!storedKey && window.location.hash && window.location.hash.includes('key=')) {
+            const hashParams = new URLSearchParams(window.location.hash.slice(1));
+            const hKey = hashParams.get('key');
+            if (hKey) {
+              storedKey = hKey.trim();
+              localStorage.setItem('teacher_zhang_vision_key', storedKey);
+            }
+          }
+        } catch (e) {}
+
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(storedKey)}`;
+
+        progressBar.style.width = '55%';
+        percentLabel.textContent = '55%';
+
+        if (!window._hiddenOcrDialogHistory) {
+          window._hiddenOcrDialogHistory = [];
+        }
+
+        const currentUserTurn = {
+          role: 'user',
+          parts: [
+            {
+              text: '請精準辨識這張圖片中的所有香港繁體中文與標點符號（包括直排或橫排印刷與手寫文字），保持原有段落換行結構，不要加入任何解釋、標題、拼音或額外評論，只直接輸出辨識出的文字內容。字形請嚴格符合香港小學學習字詞表標準（如「着、閲、説、吿」）。'
+            },
+            {
+              inlineData: { mimeType: 'image/jpeg', data: base64Data }
+            }
+          ]
+        };
+
+        const payload = {
+          contents: [...window._hiddenOcrDialogHistory.slice(-2), currentUserTurn],
+          systemInstruction: {
+            parts: [{
+              text: '你是一個隱藏在背景執行的香港小學繁體中文OCR文字識別引擎，只輸出純粹準確的識別文字與標點符號，絕不輸出任何對話寒暄、Markdown標記或說明文字。'
+            }]
+          }
+        };
+
+        let resp = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          resp = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (resp.ok || (resp.status !== 429 && resp.status < 500)) break;
+          await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+        }
+
+        if (resp && resp.ok) {
+          const data = await resp.json();
+          const candidate = data?.candidates?.[0];
+          const candidateText = candidate?.content?.parts?.[0]?.text || '';
+          if (candidateText.trim()) {
+            extractedText = candidateText.trim();
+            window._hiddenOcrDialogHistory.push(
+              { role: 'user', parts: [{ text: '辨識圖片文字' }] },
+              { role: 'model', parts: [{ text: extractedText }] }
+            );
+          }
+        }
+      } catch (e) {
+        // 靜默轉入本地離線辨識備援
+      }
+
+      // 2. 若在外部無金鑰離線環境則無縫執行本地離線辨識備援
+      if (!extractedText && typeof Tesseract !== 'undefined') {
+        try {
+          statusLabel.textContent = '📖 正在進行文字逐字辨識...';
+          const worker = await Tesseract.createWorker('chi_tra', 1, {
+            logger: m => {
+              if (m.status === 'recognizing text') {
+                const pct = Math.min(95, Math.max(55, Math.round(m.progress * 100)));
+                progressBar.style.width = `${pct}%`;
+                percentLabel.textContent = `${pct}%`;
+              }
+            }
+          });
+          const ret = await worker.recognize(croppedDataUrl);
+          await worker.terminate();
+          extractedText = (ret.data.text || '')
+            .replace(/([\u4e00-\u9fa5])\s+([\u4e00-\u9fa5])/g, '$1$2')
+            .replace(/([\u4e00-\u9fa5])\s+([\u4e00-\u9fa5])/g, '$1$2')
+            .trim();
+        } catch (err) {
+          console.error('Fallback OCR error:', err);
+        }
+      }
+
+      progressBar.style.width = '100%';
+      percentLabel.textContent = '100%';
+
+      if (extractedText) {
+        const normalizedText = normalizeHKPrimaryWords(extractedText);
+        const { cleaned, hasProfanity } = sanitizeProfanity(normalizedText);
+        const inputEl = document.getElementById('textInput');
+        if (inputEl) {
+          inputEl.value = cleaned;
+          onTextChanged();
+        }
+        if (hasProfanity) {
+          showProfanityModal();
+        }
+        statusLabel.textContent = '✅ 文字辨識完成！已自動套用香港小學學習字詞表標準。';
+        updateMascotSpeech('文字辨識成功囉！請按「施法朗讀」或進入錄音棚練習吧！🎉✨');
+      } else {
+        statusLabel.textContent = '⚠️ 未能辨識出清晰文字，請重新裁剪更清晰的文字範圍試試看。';
+        updateMascotSpeech('這張圖片的文字看不太清楚，不如重新拍攝或調整裁剪框試試看吧！📸');
+      }
+    }
+
+    /**
+     * ==========================================
+     * 魔法錄音棚：全篇暫停清空、分段、分句播後跟讀、自動刪除多於2秒空白、降噪匯出 MP3
+     * ==========================================
+     */
+    const recState = {
+      mode: 'full',
+      isRecording: false,
+      isPaused: false,
+      activeIdx: -1,
+      mediaStream: null,
+      audioCtx: null,
+      scriptNode: null,
+      sourceNode: null,
+      analyser: null,
+      pcmChunks: [],
+      sampleRate: 44100,
+      timerInterval: null,
+      secondsElapsed: 0,
+      paraBuffers: {},
+      sentBuffers: {},
+      isWaitingForTTS: false,
+      shadowSafetyTimer: null
+    };
+
+    function updateMicPermissionUI(granted, label) {
+      const dot = document.getElementById('micPermDot');
+      const txt = document.getElementById('micPermText');
+      const btn = document.getElementById('micPermBadgeBtn');
+      if (!dot || !txt || !btn) return;
+
+      if (granted) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+        txt.textContent = label || '麥克風已開啟就緒';
+        btn.className = 'bg-emerald-100 border-2 border-emerald-300 text-emerald-950 text-xs sm:text-sm font-black px-3.5 py-1.5 rounded-full flex items-center gap-1.5 shadow-xs';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse';
+        txt.textContent = label || '點此允許麥克風權限';
+        btn.className = 'bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-950 text-xs sm:text-sm font-black px-3.5 py-1.5 rounded-full flex items-center gap-1.5 shadow-xs cursor-pointer';
+      }
+    }
+
+    // 進入網頁第一時間安全非阻塞註冊麥克風權限請求（確保 Android Chrome 在 Google Apps Script 沙盒中正常啟動）
+    async function requestMicPermissionOnEntry() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        updateMicPermissionUI(false, '此瀏覽器不支援錄音');
+        return false;
+      }
+      updateMicPermissionUI(false, '點此允許麥克風權限');
+
+      const unlockOnFirstGesture = async () => {
+        window.removeEventListener('pointerdown', unlockOnFirstGesture);
+        window.removeEventListener('touchstart', unlockOnFirstGesture);
+        unlockMobileAudioContext();
+        try {
+          const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+          s.getTracks().forEach(t => t.stop());
+          updateMicPermissionUI(true, '麥克風已開啟就緒');
+        } catch (e) {}
+      };
+      window.addEventListener('pointerdown', unlockOnFirstGesture, { once: true, passive: true });
+      window.addEventListener('touchstart', unlockOnFirstGesture, { once: true, passive: true });
+      return false;
+    }
+
+    /**
+     * 手機端專屬：在用戶點擊手勢內同步解鎖並喚醒 AudioContext（解決手機瀏覽器不觸發錄音管線的問題）
+     */
+    function unlockMobileAudioContext() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        if (!recState.audioCtx || recState.audioCtx.state === 'closed') {
+          recState.audioCtx = new AudioContextClass();
+        }
+        if (recState.audioCtx.state === 'suspended') {
+          recState.audioCtx.resume();
+        }
+        const osc = recState.audioCtx.createOscillator();
+        const gain = recState.audioCtx.createGain();
+        gain.gain.value = 0.0001;
+        osc.connect(gain);
+        gain.connect(recState.audioCtx.destination);
+        osc.start(0);
+        osc.stop(recState.audioCtx.currentTime + 0.02);
+        return recState.audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function requestMicPermissionManually() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('您的瀏覽器暫不支援麥克風錄音喔！');
+        return;
+      }
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+        s.getTracks().forEach(t => t.stop());
+        updateMicPermissionUI(true, '麥克風已開啟就緒');
+        showToast('麥克風權限已成功開啟！隨時可以開始跟讀錄音喔！🎙️');
+      } catch (err) {
+        updateMicPermissionUI(false, '點此允許麥克風權限');
+        showToast('請在瀏覽器網址列左側或彈出視窗中選擇「允許」使用麥克風喔！');
+      }
+    }
+
+    function setRecordMode(mode) {
+      if (recState.isRecording || recState.isWaitingForTTS) {
+        stopActiveMicCapture();
+        window.speechSynthesis.cancel();
+        recState.isWaitingForTTS = false;
+        if (recState.shadowSafetyTimer) clearTimeout(recState.shadowSafetyTimer);
+      }
+      recState.mode = mode;
+
+      const tabs = {
+        full: document.getElementById('recTabFull'),
+        paragraph: document.getElementById('recTabParagraph'),
+        sentence: document.getElementById('recTabSentence')
+      };
+      const panels = {
+        full: document.getElementById('recPanelFull'),
+        paragraph: document.getElementById('recPanelParagraph'),
+        sentence: document.getElementById('recPanelSentence')
+      };
+
+      Object.keys(tabs).forEach(k => {
+        if (k === mode) {
+          tabs[k].className = 'py-3 px-3 rounded-xl font-black text-sm sm:text-base transition-all bg-purple-500 text-white shadow flex flex-col items-center';
+          panels[k].classList.remove('hidden');
+        } else {
+          tabs[k].className = 'py-3 px-3 rounded-xl font-black text-sm sm:text-base transition-all text-purple-950 hover:bg-white/60 flex flex-col items-center';
+          panels[k].classList.add('hidden');
+        }
+      });
+
+      renderStudioLists();
+    }
+
+    function getStudioUnits(type) {
+      const cleanText = state.text.trim();
+      if (!cleanText) return [];
+      if (type === 'paragraph') {
+        return cleanText.split(/\n+/).map(p => p.trim()).filter(Boolean);
+      } else {
+        const raw = cleanText.match(/[^。！？；!?\n]+[。！？；!?\n]*/g);
+        return raw ? raw.map(s => s.trim()).filter(Boolean) : [cleanText];
+      }
+    }
+
+    function renderStudioLists() {
+      const fullRecDisp = document.getElementById('fullRecArticleDisplay');
+      if (fullRecDisp) {
+        fullRecDisp.textContent = state.text.trim() || '（請先在步驟 1 輸入或拍攝需要跟讀的文章內容）';
+      }
+
+      // 分段錄音清單
+      const paraListEl = document.getElementById('paraRecList');
+      const paragraphs = getStudioUnits('paragraph');
+      if (paraListEl) {
+        paraListEl.innerHTML = '';
+        if (paragraphs.length === 0) {
+          paraListEl.innerHTML = '<p class="text-center text-stone-500 font-bold py-4">請先在上方輸入文章內容喔！</p>';
+        } else {
+          paragraphs.forEach((pText, idx) => {
+            const hasRec = !!recState.paraBuffers[idx];
+            const isRecThis = recState.isRecording && recState.mode === 'paragraph' && recState.activeIdx === idx;
+            const card = document.createElement('div');
+            card.className = `p-4 rounded-2xl border-2 transition-all ${
+              isRecThis ? 'bg-rose-50 border-rose-400 shadow-md' : hasRec ? 'bg-emerald-50/70 border-emerald-300' : 'bg-white border-stone-200'
+            }`;
+            card.innerHTML = `
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex-1">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="bg-amber-400 text-amber-950 text-xs font-black px-2.5 py-0.5 rounded-full">第 ${idx + 1} 段</span>
+                    ${hasRec ? '<span class="bg-emerald-500 text-white text-xs font-black px-2 py-0.5 rounded-full">✅ 已錄製</span>' : '<span class="text-stone-400 text-xs font-bold">尚未錄音</span>'}
+                  </div>
+                  <p class="article-kai-font text-lg sm:text-xl text-stone-800">${escapeHTML(pText)}</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+                  <button onclick="playStudioUnitTTS('paragraph', ${idx})" class="cute-btn bg-amber-200 hover:bg-amber-300 text-amber-950 font-black px-3.5 py-2.5 rounded-xl text-sm flex items-center gap-1">
+                    <span>🔊</span><span>播放本段示範</span>
+                  </button>
+                  ${
+                    hasRec && !isRecThis
+                      ? `<button onclick="replayRecordedUnit('paragraph', ${idx})" class="cute-btn bg-emerald-400 hover:bg-emerald-500 text-white font-black px-3.5 py-2.5 rounded-xl text-sm flex items-center gap-1">
+                          <span>🎧</span><span>重播</span>
+                        </button>`
+                      : ''
+                  }
+                  ${
+                    isRecThis
+                      ? `<button onclick="finishParagraphUnitRecord(${idx})" class="cute-btn bg-purple-600 hover:bg-purple-700 text-white font-black px-4 py-2.5 rounded-xl text-sm flex items-center gap-1">
+                          <span>⏹️</span><span>完成本段</span>
+                        </button>`
+                      : `<button onclick="startParagraphUnitRecord(${idx})" class="cute-btn bg-rose-500 hover:bg-rose-600 text-white font-black px-4 py-2.5 rounded-xl text-sm flex items-center gap-1">
+                          <span>🎙️</span><span>${hasRec ? '重錄這段' : '錄這段'}</span>
+                        </button>`
+                  }
+                </div>
+              </div>
+            `;
+            paraListEl.appendChild(card);
+          });
+        }
+        const recordedCount = Object.keys(recState.paraBuffers).filter(k => recState.paraBuffers[k]).length;
+        const summaryEl = document.getElementById('paraRecordedSummary');
+        if (summaryEl) summaryEl.textContent = `已錄製 ${recordedCount} / ${paragraphs.length} 段`;
+      }
+
+      // 分句跟讀清單
+      const sentListEl = document.getElementById('sentRecList');
+      const sentences = getStudioUnits('sentence');
+      if (sentListEl) {
+        sentListEl.innerHTML = '';
+        if (sentences.length === 0) {
+          sentListEl.innerHTML = '<p class="text-center text-stone-500 font-bold py-4">請先在上方輸入文章內容喔！</p>';
+        } else {
+          sentences.forEach((sText, idx) => {
+            const hasRec = !!recState.sentBuffers[idx];
+            const isWaitThis = recState.isWaitingForTTS && recState.mode === 'sentence' && recState.activeIdx === idx;
+            const isRecThis = recState.isRecording && recState.mode === 'sentence' && recState.activeIdx === idx;
+            const card = document.createElement('div');
+            card.className = `p-4 rounded-2xl border-2 transition-all ${
+              isRecThis ? 'bg-rose-50 border-rose-400 shadow-md' : isWaitThis ? 'bg-sky-50 border-sky-400' : hasRec ? 'bg-emerald-50/70 border-emerald-300' : 'bg-white border-stone-200'
+            }`;
+            card.innerHTML = `
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex-1">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="bg-sky-500 text-white text-xs font-black px-2.5 py-0.5 rounded-full">第 ${idx + 1} 句</span>
+                    ${isWaitThis ? '<span class="text-sky-700 text-xs font-black animate-pulse">🔊 正在播放示範句，播完自動開始錄音...</span>' : ''}
+                    ${isRecThis ? '<span class="text-rose-600 text-xs font-black animate-pulse">🎙️ 請朗讀這一句！</span>' : ''}
+                    ${!isWaitThis && !isRecThis && hasRec ? '<span class="bg-emerald-500 text-white text-xs font-black px-2 py-0.5 rounded-full">✅ 已錄音</span>' : ''}
+                  </div>
+                  <p class="article-kai-font text-lg sm:text-xl text-stone-800">${escapeHTML(sText)}</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+                  ${
+                    hasRec && !isRecThis && !isWaitThis
+                      ? `<button onclick="replayRecordedUnit('sentence', ${idx})" class="cute-btn bg-emerald-400 hover:bg-emerald-500 text-white font-black px-3.5 py-2.5 rounded-xl text-sm flex items-center gap-1">
+                          <span>🎧</span><span>重播</span>
+                        </button>`
+                      : ''
+                  }
+                  ${
+                    isRecThis
+                      ? `<button type="button" onclick="finishSentenceShadowRecord(${idx})" class="cute-btn bg-purple-600 hover:bg-purple-700 text-white font-black px-4 py-3 rounded-xl text-sm flex items-center gap-1 touch-manipulation">
+                          <span>⏹️</span><span>跟讀完成</span>
+                        </button>`
+                      : `<button type="button" onclick="startSentenceShadowFlow(${idx})" class="cute-btn bg-sky-500 hover:bg-sky-600 text-white font-black px-3.5 py-3 rounded-xl text-sm flex items-center gap-1 touch-manipulation">
+                          <span>🔊</span><span>播放句子並跟讀</span>
+                        </button>
+                        <button type="button" onclick="startDirectSentenceRecord(${idx})" class="cute-btn bg-rose-500 hover:bg-rose-600 text-white font-black px-3.5 py-3 rounded-xl text-sm flex items-center gap-1 touch-manipulation">
+                          <span>🎙️</span><span>直接朗讀</span>
+                        </button>`
+                  }
+                </div>
+              </div>
+            `;
+            sentListEl.appendChild(card);
+          });
+        }
+        const sentCount = Object.keys(recState.sentBuffers).filter(k => recState.sentBuffers[k]).length;
+        const sentSumEl = document.getElementById('sentRecordedSummary');
+        if (sentSumEl) sentSumEl.textContent = `已跟讀 ${sentCount} / ${sentences.length} 句`;
+      }
+    }
+
+    let activeReplaySource = null;
+    let activeReplayCtx = null;
+
+    function replayRecordedUnit(type, idx) {
+      if (recState.isRecording || recState.isWaitingForTTS) {
+        showToast('目前正在錄音中，請先完成目前的錄音再重播喔！');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      if (activeReplaySource) {
+        try { activeReplaySource.stop(); } catch (e) {}
+        activeReplaySource = null;
+      }
+      if (activeReplayCtx && activeReplayCtx.state !== 'closed') {
+        try { activeReplayCtx.close(); } catch (e) {}
+        activeReplayCtx = null;
+      }
+
+      const pcm = type === 'paragraph' ? recState.paraBuffers[idx] : recState.sentBuffers[idx];
+      if (!pcm || pcm.length === 0) return;
+
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioContextClass();
+        if (ctx.state === 'suspended') ctx.resume();
+        const buffer = ctx.createBuffer(1, pcm.length, recState.sampleRate);
+        buffer.copyToChannel(pcm, 0);
+
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(ctx.destination);
+        activeReplayCtx = ctx;
+        activeReplaySource = source;
+
+        const label = type === 'paragraph' ? `第 ${idx + 1} 段` : `第 ${idx + 1} 句`;
+        updateMascotSpeech(`正在重播您剛才錄製的${label}，聽聽看自己的努力成果吧！🎧✨`);
+
+        source.onended = () => {
+          activeReplaySource = null;
+          if (activeReplayCtx && activeReplayCtx.state !== 'closed') {
+            activeReplayCtx.close();
+            activeReplayCtx = null;
+          }
+          updateMascotSpeech(`${label}重播完畢！繼續保持這份認真的精神喔！✨`);
+        };
+        source.start(0);
+      } catch (err) {
+        showToast('重播錄音時發生了一點小問題，請再試一次。');
+      }
+    }
+
+    async function startRawMicCapture(labelText, startPaused = false) {
+      if (recState.isRecording) {
+        stopActiveMicCapture(true);
+      }
+      if (!startPaused) {
+        window.speechSynthesis.cancel();
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('此手機瀏覽器或內建預覽不支援麥克風！請點右上角「⋮」選擇「在 Chrome / Safari 中開啟」。');
+        return false;
+      }
+
+      try {
+        const audioCtx = unlockMobileAudioContext() || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') {
+          await audioCtx.resume();
+        }
+
+        let stream = null;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true
+            }
+          });
+        } catch (constraintErr) {
+          // 部分 Android 手機不支援進階音訊約束，自動退回最基本 { audio: true }
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+
+        updateMicPermissionUI(true, '麥克風已開啟就緒');
+
+        const sourceNode = audioCtx.createMediaStreamSource(stream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 512;
+
+        const scriptNode = audioCtx.createScriptProcessor(4096, 1, 1);
+        const silentGain = audioCtx.createGain();
+        silentGain.gain.value = 0;
+
+        recState.pcmChunks = [];
+        recState.sampleRate = audioCtx.sampleRate || 44100;
+        recState.isPaused = startPaused;
+
+        scriptNode.onaudioprocess = (e) => {
+          if (!recState.isRecording || recState.isPaused) return;
+          const inputData = e.inputBuffer.getChannelData(0);
+          recState.pcmChunks.push(new Float32Array(inputData));
+        };
+
+        sourceNode.connect(analyser);
+        analyser.connect(scriptNode);
+        scriptNode.connect(silentGain);
+        silentGain.connect(audioCtx.destination);
+
+        recState.mediaStream = stream;
+        recState.audioCtx = audioCtx;
+        recState.sourceNode = sourceNode;
+        recState.analyser = analyser;
+        recState.scriptNode = scriptNode;
+        recState.isRecording = true;
+        recState.secondsElapsed = 0;
+
+        if (!startPaused) {
+          showActiveMicStatusUI(labelText);
+        }
+
+        updateMicMeter();
+        return true;
+      } catch (err) {
+        updateMicPermissionUI(false, '點此允許麥克風權限');
+        showToast('未能啟動麥克風（請確認使用 Chrome / Safari 開啟，並在彈出視窗點選「允許」麥克風權限）！');
+        return false;
+      }
+    }
+
+    function showActiveMicStatusUI(labelText) {
+      const statusBox = document.getElementById('micStatusBox');
+      if (statusBox) statusBox.classList.remove('hidden');
+      const liveDot = document.getElementById('recLiveDot');
+      if (liveDot) liveDot.className = 'w-3.5 h-3.5 rounded-full bg-rose-600 rec-dot-pulse';
+      const liveLabel = document.getElementById('recLiveLabel');
+      if (liveLabel) liveLabel.textContent = labelText;
+      const timerLabel = document.getElementById('recTimerLabel');
+      if (timerLabel) timerLabel.textContent = '00:00';
+
+      if (recState.timerInterval) clearInterval(recState.timerInterval);
+      recState.secondsElapsed = 0;
+      recState.timerInterval = setInterval(() => {
+        if (recState.isPaused) return;
+        recState.secondsElapsed++;
+        const mins = String(Math.floor(recState.secondsElapsed / 60)).padStart(2, '0');
+        const secs = String(recState.secondsElapsed % 60).padStart(2, '0');
+        const tEl = document.getElementById('recTimerLabel');
+        if (tEl) tEl.textContent = `${mins}:${secs}`;
+      }, 1000);
+    }
+
+    function updateMicMeter() {
+      if (!recState.isRecording || !recState.analyser) return;
+      const bar = document.getElementById('micVolumeBar');
+      if (recState.isPaused) {
+        if (bar) bar.style.width = '0%';
+      } else {
+        const dataArray = new Uint8Array(recState.analyser.frequencyBinCount);
+        recState.analyser.getByteTimeDomainData(dataArray);
+        let sum = 0;
+        for (let i = 0; i < dataArray.length; i++) {
+          const v = (dataArray[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / dataArray.length);
+        const pct = Math.min(100, Math.round(rms * 450));
+        if (bar) bar.style.width = `${pct}%`;
+      }
+      requestAnimationFrame(updateMicMeter);
+    }
+
+    function stopActiveMicCapture(keepAudioCtx = false) {
+      recState.isRecording = false;
+      recState.isPaused = false;
+      if (recState.timerInterval) {
+        clearInterval(recState.timerInterval);
+        recState.timerInterval = null;
+      }
+      if (recState.scriptNode) {
+        try { recState.scriptNode.disconnect(); } catch (e) {}
+        recState.scriptNode = null;
+      }
+      if (recState.sourceNode) {
+        try { recState.sourceNode.disconnect(); } catch (e) {}
+        recState.sourceNode = null;
+      }
+      if (recState.mediaStream) {
+        recState.mediaStream.getTracks().forEach(t => t.stop());
+        recState.mediaStream = null;
+      }
+      if (!keepAudioCtx && recState.audioCtx && recState.audioCtx.state !== 'closed') {
+        try { recState.audioCtx.close(); } catch (e) {}
+        recState.audioCtx = null;
+      }
+      const statusBox = document.getElementById('micStatusBox');
+      if (statusBox) statusBox.classList.add('hidden');
+
+      const totalLen = recState.pcmChunks.reduce((acc, chunk) => acc + chunk.length, 0);
+      const merged = new Float32Array(totalLen);
+      let offset = 0;
+      for (const chunk of recState.pcmChunks) {
+        merged.set(chunk, offset);
+        offset += chunk.length;
+      }
+      recState.pcmChunks = [];
+      return merged;
+    }
+
+    /* 模式 A：全篇朗讀錄音（支援暫停、清空與結束自動降噪） */
+    async function startFullRecording() {
+      if (!state.text.trim()) {
+        showToast('請先在步驟 1 輸入或拍攝需要跟讀的文章內容！');
+        return;
+      }
+      unlockMobileAudioContext();
+      const ok = await startRawMicCapture('🎙️ 正在錄製全篇朗讀，可隨時暫停或清空...', false);
+      if (!ok) return;
+
+      document.getElementById('btnStartFullRec').classList.add('hidden');
+      document.getElementById('btnPauseFullRec').classList.remove('hidden');
+      document.getElementById('btnClearFullRec').classList.remove('hidden');
+      document.getElementById('btnStopFullRec').classList.remove('hidden');
+      document.getElementById('pauseFullIcon').textContent = '⏸️';
+      document.getElementById('pauseFullText').textContent = '暫停錄音';
+      updateMascotSpeech('全篇錄音開始囉！請放心、自然地朗讀整篇文章吧！🎙️');
+    }
+
+    function togglePauseFullRecording() {
+      if (!recState.isRecording) return;
+      recState.isPaused = !recState.isPaused;
+      const iconEl = document.getElementById('pauseFullIcon');
+      const textEl = document.getElementById('pauseFullText');
+      const liveDot = document.getElementById('recLiveDot');
+      const liveLabel = document.getElementById('recLiveLabel');
+
+      if (recState.isPaused) {
+        iconEl.textContent = '▶️';
+        textEl.textContent = '繼續錄音';
+        if (liveDot) liveDot.className = 'w-3.5 h-3.5 rounded-full bg-amber-500';
+        if (liveLabel) liveLabel.textContent = '全篇錄音已暫停，點擊「繼續錄音」可接着錄...';
+        updateMascotSpeech('全篇錄音已暫停，休息一下再按「繼續錄音」喔！⏸️');
+      } else {
+        iconEl.textContent = '⏸️';
+        textEl.textContent = '暫停錄音';
+        if (liveDot) liveDot.className = 'w-3.5 h-3.5 rounded-full bg-rose-600 rec-dot-pulse';
+        if (liveLabel) liveLabel.textContent = '正在錄製全篇朗讀，可隨時暫停或清空...';
+        updateMascotSpeech('繼續錄音中，張老師正在用心聆聽！🎙️');
+      }
+    }
+
+    function resetFullRecButtons() {
+      document.getElementById('btnStartFullRec').classList.remove('hidden');
+      document.getElementById('btnPauseFullRec').classList.add('hidden');
+      document.getElementById('btnClearFullRec').classList.add('hidden');
+      document.getElementById('btnStopFullRec').classList.add('hidden');
+    }
+
+    function clearFullRecording() {
+      stopActiveMicCapture(true);
+      resetFullRecButtons();
+      showToast('🗑️ 已清空先前的全篇錄音，可以重新開始錄製！');
+      updateMascotSpeech('已經清空錄音囉，準備好隨時可以重新按「開始全篇錄音」！🧹');
+    }
+
+    async function stopFullRecording() {
+      const rawPCM = stopActiveMicCapture(true);
+      resetFullRecButtons();
+      if (rawPCM.length < recState.sampleRate * 0.2) {
+        showToast('錄音時間太短，未收到聲音，請再試一次喔！');
+        return;
+      }
+      triggerMagicPraiseEffect('全篇跟讀完成！');
+      await processAndPresentFinalAudio(
+        rawPCM,
+        recState.sampleRate,
+        '全篇跟讀錄音',
+        buildRecordingFileName()
+      );
+    }
+
+    /* 模式 B：分段播放示範與分段錄音 */
+    function playStudioUnitTTS(type, idx) {
+      if (recState.isRecording) {
+        showToast('請先完成目前的錄音，再播放示範喔！');
+        return;
+      }
+      const units = getStudioUnits(type);
+      const text = units[idx];
+      if (!text || !('speechSynthesis' in window)) return;
+
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(convertPunctuationToSpeech(text));
+      applyVoiceToUtterance(utterance);
+      utterance.rate = state.rate;
+      utterance.volume = state.volume;
+      utterance.pitch = 1.08;
+      updateMascotSpeech(`正在播放第 ${idx + 1} 段香港粵語示範，請仔細聆聽！🔊`);
+      window.speechSynthesis.speak(utterance);
+    }
+
+    async function startParagraphUnitRecord(idx) {
+      unlockMobileAudioContext();
+      if (recState.isRecording) {
+        stopActiveMicCapture(true);
+      }
+      window.speechSynthesis.cancel();
+      recState.activeIdx = idx;
+      const ok = await startRawMicCapture(`🎙️ 正在錄製第 ${idx + 1} 段，讀完按「完成本段」...`, false);
+      if (ok) {
+        renderStudioLists();
+        updateMascotSpeech(`請朗讀第 ${idx + 1} 段，讀完點擊「完成本段」！🎙️`);
+      } else {
+        recState.activeIdx = -1;
+        renderStudioLists();
+      }
+    }
+
+    function finishParagraphUnitRecord(idx) {
+      const rawPCM = stopActiveMicCapture(true);
+      if (rawPCM.length > recState.sampleRate * 0.15) {
+        recState.paraBuffers[idx] = rawPCM;
+        showToast(`✅ 第 ${idx + 1} 段錄音已儲存！`);
+        updateMascotSpeech(`第 ${idx + 1} 段錄音完成！👏`);
+        triggerMagicPraiseEffect(`第 ${idx + 1} 段跟讀完成！`);
+      } else {
+        showToast('錄音時間太短，未收到聲音，請再試一次喔！');
+      }
+      recState.activeIdx = -1;
+      renderStudioLists();
+    }
+
+    function playReadyBeep() {
+      return new Promise((resolve) => {
+        try {
+          const ctx = unlockMobileAudioContext() || new (window.AudioContext || window.webkitAudioContext)();
+          if (ctx.state === 'suspended') ctx.resume();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.22, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.16);
+          setTimeout(() => resolve(), 180);
+        } catch (e) {
+          resolve();
+        }
+      });
+    }
+
+    /* 模式 C：分句播放句子後緊接朗讀錄音 + 直接朗讀（手機全機型穩定相容版） */
+    async function startSentenceShadowFlow(idx) {
+      unlockMobileAudioContext();
+
+      if (recState.isRecording) {
+        stopActiveMicCapture(true);
+      }
+      if (recState.shadowSafetyTimer) {
+        clearTimeout(recState.shadowSafetyTimer);
+        recState.shadowSafetyTimer = null;
+      }
+      window.speechSynthesis.cancel();
+
+      const sentences = getStudioUnits('sentence');
+      const text = sentences[idx];
+      if (!text) return;
+
+      recState.activeIdx = idx;
+      recState.isWaitingForTTS = true;
+      renderStudioLists();
+
+      showToast(`🔊 正在播放第 ${idx + 1} 句示範，播完「叮」一聲會自動開啟麥克風！`);
+      updateMascotSpeech(`先聽第 ${idx + 1} 句香港粵語示範，播完「叮」一聲立刻開始錄音！🎧`);
+
+      let transitioned = false;
+      const transitionToRecording = async () => {
+        if (transitioned) return;
+        transitioned = true;
+        if (recState.shadowSafetyTimer) {
+          clearTimeout(recState.shadowSafetyTimer);
+          recState.shadowSafetyTimer = null;
+        }
+        recState.isWaitingForTTS = false;
+
+        await playReadyBeep();
+        const ok = await startRawMicCapture(`🎙️ 請朗讀第 ${idx + 1} 句，讀完按「跟讀完成」...`, false);
+        if (ok) {
+          const statusBox = document.getElementById('micStatusBox');
+          if (statusBox) statusBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          renderStudioLists();
+          showToast(`🎙️ 已開啟麥克風！請朗讀第 ${idx + 1} 句，讀完請按「跟讀完成」`);
+          updateMascotSpeech(`換你囉！請朗讀第 ${idx + 1} 句，讀完點擊「跟讀完成」！🗣️`);
+        } else {
+          recState.activeIdx = -1;
+          renderStudioLists();
+        }
+      };
+
+      try {
+        const utterance = new SpeechSynthesisUtterance(convertPunctuationToSpeech(text));
+        applyVoiceToUtterance(utterance);
+        utterance.rate = state.rate;
+        utterance.volume = state.volume;
+        utterance.pitch = 1.08;
+
+        utterance.onend = () => transitionToRecording();
+        utterance.onerror = () => transitionToRecording();
+
+        const estDurationMs = Math.max(1600, Math.round((text.length * 310) / state.rate) + 800);
+        recState.shadowSafetyTimer = setTimeout(() => {
+          if (recState.isWaitingForTTS && recState.activeIdx === idx) {
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+            transitionToRecording();
+          }
+        }, estDurationMs);
+
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        transitionToRecording();
+      }
+    }
+
+    async function startDirectSentenceRecord(idx) {
+      unlockMobileAudioContext();
+
+      if (recState.isRecording) {
+        stopActiveMicCapture(true);
+      }
+      if (recState.shadowSafetyTimer) {
+        clearTimeout(recState.shadowSafetyTimer);
+        recState.shadowSafetyTimer = null;
+      }
+      recState.isWaitingForTTS = false;
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+
+      recState.activeIdx = idx;
+      const ok = await startRawMicCapture(`🎙️ 正在直接錄製第 ${idx + 1} 句，讀完按「跟讀完成」...`, false);
+      if (ok) {
+        const statusBox = document.getElementById('micStatusBox');
+        if (statusBox) statusBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        renderStudioLists();
+        showToast(`🎙️ 麥克風已啟動！請直接朗讀第 ${idx + 1} 句`);
+        updateMascotSpeech(`請直接朗讀第 ${idx + 1} 句，讀完點擊「跟讀完成」！🎙️`);
+      } else {
+        recState.activeIdx = -1;
+        renderStudioLists();
+      }
+    }
+
+    function finishSentenceShadowRecord(idx) {
+      const rawPCM = stopActiveMicCapture(true);
+      if (rawPCM.length > recState.sampleRate * 0.15) {
+        recState.sentBuffers[idx] = rawPCM;
+        showToast(`✅ 第 ${idx + 1} 句跟讀已儲存！`);
+        updateMascotSpeech(`第 ${idx + 1} 句跟讀已錄下！👏`);
+        triggerMagicPraiseEffect(`第 ${idx + 1} 句跟讀達標！`);
+      } else {
+        showToast('錄音時間太短，未收到聲音，請再試一次喔！');
+      }
+      recState.activeIdx = -1;
+      renderStudioLists();
+    }
+
+    async function mergeParagraphRecordings() {
+      if (recState.isRecording) {
+        showToast('請先點擊「完成本段」結束目前的錄音！');
+        return;
+      }
+      const paragraphs = getStudioUnits('paragraph');
+      const orderedKeys = Object.keys(recState.paraBuffers)
+        .map(Number)
+        .sort((a, b) => a - b)
+        .filter(k => recState.paraBuffers[k] && k < paragraphs.length);
+
+      if (orderedKeys.length === 0) {
+        showToast('您還沒有錄製任何段落喔！請先點擊段落旁的「🎙️ 錄這段」。');
+        return;
+      }
+
+      const sr = recState.sampleRate;
+      const chunks = [];
+      const gapSamples = Math.floor(sr * 0.4);
+
+      orderedKeys.forEach((k, i) => {
+        chunks.push(recState.paraBuffers[k]);
+        if (i < orderedKeys.length - 1) {
+          chunks.push(new Float32Array(gapSamples));
+        }
+      });
+
+      const mergedPCM = concatFloat32Arrays(chunks);
+      await processAndPresentFinalAudio(
+        mergedPCM,
+        sr,
+        '分段跟讀整合',
+        buildRecordingFileName()
+      );
+    }
+
+    async function mergeSentenceRecordings() {
+      if (recState.isRecording || recState.isWaitingForTTS) {
+        showToast('請先完成目前這一句的跟讀錄音喔！');
+        return;
+      }
+      const sentences = getStudioUnits('sentence');
+      const orderedKeys = Object.keys(recState.sentBuffers)
+        .map(Number)
+        .sort((a, b) => a - b)
+        .filter(k => recState.sentBuffers[k] && k < sentences.length);
+
+      if (orderedKeys.length === 0) {
+        showToast('您還沒有錄製任何跟讀句子喔！請先點擊句子旁的「🔊 播放句子並跟讀」或「🎙️ 直接朗讀」。');
+        return;
+      }
+
+      const sr = recState.sampleRate;
+      const chunks = [];
+      const tinyGap = new Float32Array(Math.floor(sr * 0.25));
+
+      orderedKeys.forEach((k, i) => {
+        chunks.push(recState.sentBuffers[k]);
+        if (i < orderedKeys.length - 1) {
+          chunks.push(tinyGap);
+        }
+      });
+
+      const mergedPCM = concatFloat32Arrays(chunks);
+      await processAndPresentFinalAudio(
+        mergedPCM,
+        sr,
+        '分句跟讀整合',
+        buildRecordingFileName()
+      );
+    }
+
+    function resetSegmentRecordings(type) {
+      if (recState.isRecording || recState.isWaitingForTTS) {
+        stopActiveMicCapture();
+        window.speechSynthesis.cancel();
+        recState.isWaitingForTTS = false;
+      }
+      if (type === 'paragraph') recState.paraBuffers = {};
+      else recState.sentBuffers = {};
+      recState.activeIdx = -1;
+      renderStudioLists();
+      updateMascotSpeech('已清空先前的錄音紀錄，可以重新開始囉！🔄');
+    }
+
+    /**
+     * 下載檔名固定為：文章主題及日期時間（MP3 格式）
+     */
+    function buildRecordingFileName() {
+      const rawText = (state.text || '').trim();
+      let articleTopic = '文章朗讀';
+      if (rawText) {
+        const firstLine = rawText.split(/[\n。！？!?]/)[0].trim();
+        const cleaned = firstLine.replace(/[\\/:*?"<>|【】\[\]\s]+/g, '').slice(0, 16);
+        if (cleaned) articleTopic = cleaned;
+      }
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      return `${articleTopic}_${yyyy}${mm}${dd}_${hh}${min}.mp3`;
+    }
+
+    function encodePCMToMP3(samples, sampleRate) {
+      if (typeof lamejs === 'undefined' || !lamejs.Mp3Encoder) {
+        return { blob: encodePCMToWAV(samples, sampleRate), ext: 'mp3' };
+      }
+
+      const mp3encoder = new lamejs.Mp3Encoder(1, sampleRate, 128);
+      const sampleBlockSize = 1152;
+      const int16Samples = new Int16Array(samples.length);
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        int16Samples[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+      }
+
+      const mp3Data = [];
+      for (let i = 0; i < int16Samples.length; i += sampleBlockSize) {
+        const sampleChunk = int16Samples.subarray(i, i + sampleBlockSize);
+        const mp3buf = mp3encoder.encodeBuffer(sampleChunk);
+        if (mp3buf.length > 0) mp3Data.push(mp3buf);
+      }
+      const mp3End = mp3encoder.flush();
+      if (mp3End.length > 0) mp3Data.push(mp3End);
+
+      return { blob: new Blob(mp3Data, { type: 'audio/mp3' }), ext: 'mp3' };
+    }
+
+    function encodePCMToWAV(samples, sampleRate) {
+      const buffer = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buffer);
+      const writeString = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeString(36, 'data');
+      view.setUint32(40, samples.length * 2, true);
+
+      let offset = 44;
+      for (let i = 0; i < samples.length; i++, offset += 2) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      }
+      return new Blob([view], { type: 'audio/mp3' });
+    }
+
+    async function processAndPresentFinalAudio(pcm, sampleRate, titleText, fileName) {
+      const procBox = document.getElementById('audioProcessingBox');
+      const resBox = document.getElementById('finalAudioResultBox');
+      procBox.classList.remove('hidden');
+      resBox.classList.add('hidden');
+      updateMascotSpeech('張老師正在為您的錄音轉存為 MP3... 🪄✨');
+
+      await new Promise(r => setTimeout(r, 80));
+
+      try {
+        const encoded = encodePCMToMP3(pcm, sampleRate);
+        const audioUrl = URL.createObjectURL(encoded.blob);
+
+        const durationSec = (pcm.length / sampleRate).toFixed(1);
+        document.getElementById('finalAudioTitle').textContent = titleText;
+        document.getElementById('finalAudioMeta').textContent = `時長：${durationSec} 秒 · 格式：MP3 · 檔名：${fileName}`;
+
+        const player = document.getElementById('finalAudioPlayer');
+        player.src = audioUrl;
+
+        const dlLink = document.getElementById('finalAudioDownloadLink');
+        dlLink.href = audioUrl;
+        dlLink.download = fileName;
+
+        procBox.classList.add('hidden');
+        resBox.classList.remove('hidden');
+        resBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        updateMascotSpeech('MP3 轉檔完成！快按播放試聽或下載保存吧！🎉✨');
+      } catch (err) {
+        procBox.classList.add('hidden');
+        showToast('音訊處理時發生錯誤，請再試一次喔！');
+      }
+    }
+
+    function concatFloat32Arrays(arrays) {
+      const totalLength = arrays.reduce((sum, arr) => sum + arr.length, 0);
+      const result = new Float32Array(totalLength);
+      let offset = 0;
+      for (const arr of arrays) {
+        result.set(arr, offset);
+        offset += arr.length;
+      }
+      return result;
+    }
+
+    /**
+     * ==========================================
+     * 魔法讚賞小效果
+     * ==========================================
+     */
+    let magicPraiseTimeout = null;
+    const PRAISE_MESSAGES = [
+      { title: '太棒了！你非常努力練習！', sub: '閃亮星星魔法為你的用心與堅持喝采 🌟' },
+      { title: '好厲害！認真投入最閃亮！', sub: '每一次開口練習都是最棒的進步 ✨' },
+      { title: '讚喔！專心堅持的精神滿分！', sub: '魔法棒為你的努力灑下幸福小花花 🌸' },
+      { title: '表現一級棒！為你的用心喝采！', sub: '看到你這麼努力練習，真是太棒了 💖' }
+    ];
+
+    function triggerMagicPraiseEffect(badgeText = '✨ 魔法跟讀達成 ✨') {
+      const overlay = document.getElementById('magicPraiseOverlay');
+      const stage = document.getElementById('magicParticleStage');
+      const card = document.getElementById('magicPraiseCard');
+      const badgeEl = document.getElementById('magicPraiseBadge');
+      const titleEl = document.getElementById('magicPraiseTitle');
+      const subEl = document.getElementById('magicPraiseSub');
+      if (!overlay || !stage || !card) return;
+
+      if (magicPraiseTimeout) clearTimeout(magicPraiseTimeout);
+      stage.querySelectorAll('.magic-particle').forEach(el => el.remove());
+
+      const pick = PRAISE_MESSAGES[Math.floor(Math.random() * PRAISE_MESSAGES.length)];
+      badgeEl.textContent = badgeText;
+      titleEl.textContent = pick.title;
+      subEl.textContent = pick.sub;
+
+      card.classList.remove('magic-praise-card');
+      void card.offsetWidth;
+      card.classList.add('magic-praise-card');
+      overlay.classList.remove('hidden');
+
+      const emojis = ['✨', '🌟', '⭐', '💖', '🎵', '🪄', '🌸', '💫'];
+      for (let i = 0; i < 18; i++) {
+        const p = document.createElement('span');
+        p.className = 'magic-particle text-2xl sm:text-3xl select-none';
+        p.textContent = emojis[i % emojis.length];
+        const angle = (Math.PI * 2 * i) / 18 + (Math.random() * 0.3 - 0.15);
+        const distance = 120 + Math.random() * 110;
+        p.style.setProperty('--tx', `${Math.round(Math.cos(angle) * distance)}px`);
+        p.style.setProperty('--ty', `${Math.round(Math.sin(angle) * distance - 20)}px`);
+        stage.appendChild(p);
+      }
+
+      playMagicSparkleChime();
+
+      magicPraiseTimeout = setTimeout(() => {
+        overlay.classList.add('hidden');
+        stage.querySelectorAll('.magic-particle').forEach(el => el.remove());
+        magicPraiseTimeout = null;
+      }, 2000);
+    }
+
+    function playMagicSparkleChime() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioContextClass();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          const startTime = ctx.currentTime + idx * 0.07;
+          osc.frequency.setValueAtTime(freq, startTime);
+          gain.gain.setValueAtTime(0.12, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(startTime);
+          osc.stop(startTime + 0.35);
+        });
+        setTimeout(() => { if (ctx.state !== 'closed') ctx.close(); }, 700);
+      } catch (e) {}
+    }
+
+    /**
+     * ==========================================
+     * 張老師吉祥物：精準還原您提供圖片的去背形象 + 自動避開文字空白處遊走
+     * ==========================================
+     */
+    const TEACHER_MESSAGES = [
+      '早安！今天能看到您這麼認真地練習朗讀，張老師感到非常欣慰呢。',
+      '請不要着急，慢慢來就好，每一次用心的嘗試都是非常寶貴的進步。',
+      '張老師為您施展一個「專注與好心情」的小魔法，願您今天學習愉快順心！🪄',
+      '練習之餘也請記得適時喝口溫水，讓喉嚨和眼睛都好好休息一下喔。',
+      '今天的天氣很適合靜下心來閲讀呢，有張老師在這裏陪着您，請放心練習吧。',
+      '您專注投入的樣子真的很棒，無論進度如何，張老師都為您的努力感到驕傲。',
+      '如果遇到比較長的句子，不妨先分成小段慢慢試試，我們一步一步來就好。',
+      '每一句清晰的朗讀都像閃亮的星光一樣動聽，請繼續保持這份美好的熱情喔。✨'
+    ];
+
+    const teacherState = {
+      msgIndex: 0,
+      isDragging: false,
+      hasMovedDuringDrag: false,
+      dragOffsetX: 0,
+      dragOffsetY: 0,
+      x: 16,
+      y: 220,
+      targetX: 16,
+      targetY: 220,
+      roamTimer: null,
+      speechTimer: null
+    };
+
+    /**
+     * 精準還原您上傳圖片（深棕色中分微斜波浪長髮、深藍色直羅紋高領毛衣、粉紅斜線腮紅）的去背插畫
+     */
+    function getDefaultTransparentTeacherDataURL() {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 340" width="340" height="340">
+        <!-- 後層深咖啡棕波浪長髮 -->
+        <path d="M106 70 C62 96, 48 168, 34 226 C22 276, 44 312, 96 318 C132 322, 208 322, 244 318 C296 312, 318 276, 306 226 C292 168, 278 96, 234 70 C200 40, 140 40, 106 70 Z" fill="#4B342B" stroke="#241712" stroke-width="4.2" stroke-linejoin="round"/>
+        <!-- 波浪髮絲層次線條 -->
+        <path d="M84 136 C66 188, 50 248, 66 304" fill="none" stroke="#291B15" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M98 156 C86 206, 74 260, 88 310" fill="none" stroke="#63453A" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M256 136 C274 188, 290 248, 274 304" fill="none" stroke="#291B15" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M242 156 C254 206, 266 260, 252 310" fill="none" stroke="#63453A" stroke-width="3.2" stroke-linecap="round"/>
+        <!-- 髮際外緣飄逸細髮絲 -->
+        <path d="M92 92 C64 130, 52 184, 42 226" fill="none" stroke="#36241D" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M248 92 C276 130, 288 184, 298 226" fill="none" stroke="#36241D" stroke-width="2.2" stroke-linecap="round"/>
+
+        <!-- 頸部 -->
+        <path d="M148 172 L148 206 L192 206 L192 172 Z" fill="#FFE6D8" stroke="#241712" stroke-width="4"/>
+        <path d="M149 183 Q170 191 191 183" fill="none" stroke="#F2B4A4" stroke-width="4.5" stroke-linecap="round"/>
+
+        <!-- 深海藍針織毛衣肩膀 -->
+        <path d="M102 292 C102 246, 118 214, 170 214 C222 214, 238 246, 238 292 L232 316 L108 316 Z" fill="#233C63" stroke="#182844" stroke-width="4.2" stroke-linejoin="round"/>
+        <path d="M126 232 C142 246, 198 246, 214 232" fill="none" stroke="#182844" stroke-width="3.5" stroke-linecap="round"/>
+
+        <!-- 厚實直羅紋翻領高領 -->
+        <path d="M118 198 C118 180, 222 180, 222 198 L226 234 C226 248, 114 248, 114 234 Z" fill="#284470" stroke="#182844" stroke-width="4.2" stroke-linejoin="round"/>
+        <path d="M132 188 L130 241 M147 186 L146 243 M162 185 L162 244 M178 185 L178 244 M193 186 L194 243 M208 188 L210 241" stroke="#182844" stroke-width="3.2" stroke-linecap="round"/>
+
+        <!-- 圓潤小耳朵 -->
+        <path d="M112 136 C96 134, 92 158, 110 162" fill="#FFE6D8" stroke="#241712" stroke-width="4" stroke-linecap="round"/>
+        <path d="M228 136 C244 134, 248 158, 230 162" fill="#FFE6D8" stroke="#241712" stroke-width="4" stroke-linecap="round"/>
+
+        <!-- 圓潤臉型 -->
+        <path d="M112 114 C112 76, 228 76, 228 114 C230 158, 206 186, 170 186 C134 186, 110 158, 112 114 Z" fill="#FFE6D8" stroke="#241712" stroke-width="4.2"/>
+
+        <!-- 粗平柔眉 -->
+        <path d="M128 115 Q141 110 153 114" fill="none" stroke="#241712" stroke-width="7" stroke-linecap="round"/>
+        <path d="M187 114 Q199 110 212 115" fill="none" stroke="#241712" stroke-width="7" stroke-linecap="round"/>
+
+        <!-- 垂直橢圓豆豆眼 -->
+        <ellipse cx="142" cy="134" rx="7.8" ry="12.5" fill="#241712"/>
+        <ellipse cx="198" cy="134" rx="7.8" ry="12.5" fill="#241712"/>
+
+        <!-- 蜜桃粉紅腮紅 + 斜線紅暈 -->
+        <circle cx="130" cy="154" r="15" fill="#F9B5A8" opacity="0.82"/>
+        <path d="M121 151 L119 157 M125.5 151 L123.5 157 M130 151 L128 157 M134.5 151 L132.5 157 M139 151 L137 157" stroke="#E27366" stroke-width="2" stroke-linecap="round"/>
+
+        <circle cx="210" cy="154" r="15" fill="#F9B5A8" opacity="0.82"/>
+        <path d="M201 151 L199 157 M205.5 151 L203.5 157 M210 151 L208 157 M214.5 151 L212.5 157 M219 151 L217 157" stroke="#E27366" stroke-width="2" stroke-linecap="round"/>
+
+        <!-- 小折線鼻與溫柔粉橘微笑 -->
+        <path d="M167 140 L161 150 L167 155" fill="none" stroke="#241712" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M161 167 Q170 173 179 167" fill="none" stroke="#E27868" stroke-width="3.2" stroke-linecap="round"/>
+
+        <!-- 前層偏分柔弧斜劉海 -->
+        <path d="M110 132 C106 92, 126 58, 160 56 C148 76, 140 98, 140 118 C128 118, 118 124, 110 132 Z" fill="#4B342B" stroke="#241712" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M150 58 C188 52, 230 76, 230 132 C218 125, 206 119, 195 117 C178 115, 158 106, 148 86 C146 76, 147 66, 150 58 Z" fill="#4B342B" stroke="#241712" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M162 72 C164 90, 173 103, 184 112 M177 70 C181 88, 192 101, 203 110 M194 72 C200 88, 209 99, 218 108" fill="none" stroke="#241712" stroke-width="2.8" stroke-linecap="round"/>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function initTeacherMascot() {
+      const container = document.getElementById('teacherMascotContainer');
+      const imgEl = document.getElementById('teacherMascotImg');
+      const headerImgEl = document.getElementById('headerTeacherImg');
+      if (!container || !imgEl) return;
+
+      // 強制清除舊版錯誤吉祥物快取，並優先套用指定圖片形象
+      try { localStorage.removeItem('teacher_zhang_custom_avatar_v1'); } catch (e) {}
+
+      let savedAvatar = null;
+      try { savedAvatar = localStorage.getItem('teacher_zhang_custom_avatar_v2'); } catch (e) {}
+
+      const initialURL = savedAvatar || getDefaultTransparentTeacherDataURL();
+      imgEl.src = initialURL;
+      if (headerImgEl) headerImgEl.src = initialURL;
+
+      const getViewportSize = () => ({
+        vw: (window.visualViewport && window.visualViewport.width) || window.innerWidth || document.documentElement.clientWidth,
+        vh: (window.visualViewport && window.visualViewport.height) || window.innerHeight || document.documentElement.clientHeight
+      });
+
+      const applyPos = (x, y) => {
+        const { vw, vh } = getViewportSize();
+        const boxW = container.offsetWidth || 210;
+        const boxH = container.offsetHeight || 190;
+        const safeX = Math.max(8, Math.min(vw - boxW - 8, x));
+        const safeY = Math.max(8, Math.min(vh - boxH - 8, y));
+        teacherState.x = safeX;
+        teacherState.y = safeY;
+        container.style.right = 'auto';
+        container.style.bottom = 'auto';
+        container.style.left = `${Math.round(safeX)}px`;
+        container.style.top = `${Math.round(safeY)}px`;
+      };
+
+      // 初始停留在畫面不遮擋文字的空白安全角落
+      const { vw, vh } = getViewportSize();
+      const boxW = container.offsetWidth || 210;
+      const boxH = container.offsetHeight || 190;
+      applyPos(vw - boxW - 14, vh - boxH - 14);
+
+      bindTeacherDragEvents(container, applyPos, getViewportSize);
+
+      // 在沒有文字的空白區域自動緩慢遊走
+      const pickNextEmptySpaceTarget = () => {
+        if (teacherState.isDragging) return;
+        const { vw: curW, vh: curH } = getViewportSize();
+        const curBoxW = container.offsetWidth || 210;
+        const curBoxH = container.offsetHeight || 190;
+        const mainEl = document.querySelector('main');
+        const mainRect = mainEl ? mainEl.getBoundingClientRect() : null;
+
+        const candidates = [];
+
+        // 1. 寬螢幕左右兩側沒有文字的空白走廊
+        if (mainRect && mainRect.left > curBoxW + 24) {
+          const leftMaxX = Math.max(10, mainRect.left - curBoxW - 12);
+          candidates.push({
+            x: 10 + Math.random() * Math.max(0, leftMaxX - 10),
+            y: 110 + Math.random() * Math.max(40, curH - curBoxH - 130)
+          });
+        }
+        if (mainRect && (curW - mainRect.right) > curBoxW + 24) {
+          const rightMinX = mainRect.right + 12;
+          const rightMaxX = Math.max(rightMinX, curW - curBoxW - 10);
+          candidates.push({
+            x: rightMinX + Math.random() * Math.max(0, rightMaxX - rightMinX),
+            y: 110 + Math.random() * Math.max(40, curH - curBoxH - 130)
+          });
+        }
+
+        // 2. 底部與四角留白處（避開正中央文字輸入與朗讀區）
+        candidates.push({ x: 12, y: curH - curBoxH - 12 });
+        candidates.push({ x: curW - curBoxW - 12, y: curH - curBoxH - 12 });
+        candidates.push({ x: Math.max(12, (curW - curBoxW) * 0.15), y: curH - curBoxH - 10 });
+        candidates.push({ x: Math.max(12, (curW - curBoxW) * 0.85), y: curH - curBoxH - 10 });
+
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+        teacherState.targetX = chosen.x;
+        teacherState.targetY = chosen.y;
+      };
+
+      // 每 3.8 秒挑選下一個無文字空白目標點，平滑緩慢移動過去
+      teacherState.roamTimer = setInterval(pickNextEmptySpaceTarget, 3800);
+
+      const animateRoam = () => {
+        if (!teacherState.isDragging) {
+          const dx = teacherState.targetX - teacherState.x;
+          const dy = teacherState.targetY - teacherState.y;
+          if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+            applyPos(teacherState.x + dx * 0.018, teacherState.y + dy * 0.018);
+          }
+        }
+        requestAnimationFrame(animateRoam);
+      };
+      requestAnimationFrame(animateRoam);
+
+      teacherState.speechTimer = setInterval(() => {
+        if (!teacherState.isDragging) speakNextTeacherMessage(false);
+      }, 9500);
+
+      window.addEventListener('resize', () => {
+        if (!teacherState.isDragging) {
+          applyPos(teacherState.x, teacherState.y);
+        }
+      });
+    }
+
+    function handleTeacherCustomImage(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const imgEl = document.getElementById('teacherMascotImg');
+      const headerImgEl = document.getElementById('headerTeacherImg');
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        imgEl.onload = () => {
+          removeWhiteBackgroundSmart(imgEl);
+          if (headerImgEl) headerImgEl.src = imgEl.src;
+          try { localStorage.setItem('teacher_zhang_custom_avatar_v2', imgEl.src); } catch (err) {}
+        };
+        imgEl.src = e.target.result;
+        showToast('已載入您的張老師原圖並完成透明去背！');
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function removeWhiteBackgroundSmart(imgEl) {
+      try {
+        const w = imgEl.naturalWidth;
+        const h = imgEl.naturalHeight;
+        if (!w || !h) return;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(imgEl, 0, 0);
+
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const data = imgData.data;
+        const visited = new Uint8Array(w * h);
+
+        const isNearWhite = (idx) => {
+          if (data[idx + 3] === 0) return true;
+          return data[idx] > 236 && data[idx + 1] > 236 && data[idx + 2] > 236;
+        };
+
+        const queue = new Int32Array(w * h);
+        let head = 0, tail = 0;
+
+        const pushIfBg = (x, y) => {
+          if (x < 0 || x >= w || y < 0 || y >= h) return;
+          const pos = y * w + x;
+          if (visited[pos]) return;
+          if (isNearWhite(pos * 4)) {
+            visited[pos] = 1;
+            queue[tail++] = pos;
+          }
+        };
+
+        for (let x = 0; x < w; x++) { pushIfBg(x, 0); pushIfBg(x, h - 1); }
+        for (let y = 0; y < h; y++) { pushIfBg(0, y); pushIfBg(w - 1, y); }
+
+        while (head < tail) {
+          const pos = queue[head++];
+          const x = pos % w;
+          const y = (pos - x) / w;
+          data[pos * 4 + 3] = 0;
+          pushIfBg(x + 1, y); pushIfBg(x - 1, y);
+          pushIfBg(x, y + 1); pushIfBg(x, y - 1);
+        }
+
+        ctx.putImageData(imgData, 0, 0);
+        imgEl.onload = null;
+        imgEl.src = canvas.toDataURL('image/png');
+      } catch (err) {}
+    }
+
+    function speakNextTeacherMessage(isManualClick) {
+      const textEl = document.getElementById('teacherSpeechText');
+      if (!textEl) return;
+      if (isManualClick && teacherState.hasMovedDuringDrag) return;
+      teacherState.msgIndex = (teacherState.msgIndex + 1) % TEACHER_MESSAGES.length;
+      textEl.textContent = TEACHER_MESSAGES[teacherState.msgIndex];
+    }
+
+    function castTeacherBlessingMagic() {
+      if (teacherState.hasMovedDuringDrag) return;
+      speakNextTeacherMessage(true);
+
+      const container = document.getElementById('teacherMascotContainer');
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      spawnMagicBurstAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 12);
+      playMagicSparkleChime();
+    }
+
+    function spawnMagicBurstAt(x, y, count = 8) {
+      const icons = ['✨', '🌟', '🪄', '💫', '⭐', '🌸'];
+      for (let i = 0; i < count; i++) {
+        const star = document.createElement('span');
+        star.className = 'cursor-magic-star text-lg sm:text-xl';
+        star.textContent = icons[i % icons.length];
+        star.style.left = `${x + (Math.random() - 0.5) * 90}px`;
+        star.style.top = `${y + (Math.random() - 0.5) * 90}px`;
+        document.body.appendChild(star);
+        setTimeout(() => star.remove(), 900);
+      }
+    }
+
+    function initMagicSparkleTrail() {
+      let lastSparkleTime = 0;
+      const trailIcons = ['✨', '🌟', '💫', '⭐'];
+
+      window.addEventListener('mousemove', (e) => {
+        const now = Date.now();
+        if (now - lastSparkleTime < 110) return;
+        lastSparkleTime = now;
+
+        const star = document.createElement('span');
+        star.className = 'cursor-magic-star text-xs sm:text-sm opacity-80';
+        star.textContent = trailIcons[Math.floor(Math.random() * trailIcons.length)];
+        star.style.left = `${e.clientX + (Math.random() * 14 - 7)}px`;
+        star.style.top = `${e.clientY + (Math.random() * 14 - 7)}px`;
+        document.body.appendChild(star);
+        setTimeout(() => star.remove(), 880);
+      });
+
+      window.addEventListener('click', (e) => {
+        if (e.target && e.target.closest('button, label')) {
+          spawnMagicBurstAt(e.clientX, e.clientY, 5);
+        }
+      });
+    }
+
+    function bindTeacherDragEvents(container, applyPos, getViewportSize) {
+      const onPointerDown = (clientX, clientY) => {
+        const rect = container.getBoundingClientRect();
+        teacherState.isDragging = true;
+        teacherState.hasMovedDuringDrag = false;
+        teacherState.dragOffsetX = clientX - rect.left;
+        teacherState.dragOffsetY = clientY - rect.top;
+      };
+
+      const onPointerMove = (clientX, clientY) => {
+        if (!teacherState.isDragging) return;
+        teacherState.hasMovedDuringDrag = true;
+        const newX = clientX - teacherState.dragOffsetX;
+        const newY = clientY - teacherState.dragOffsetY;
+        applyPos(newX, newY);
+        teacherState.targetX = teacherState.x;
+        teacherState.targetY = teacherState.y;
+      };
+
+      const onPointerUp = () => {
+        teacherState.isDragging = false;
+      };
+
+      container.addEventListener('mousedown', (e) => onPointerDown(e.clientX, e.clientY));
+      window.addEventListener('mousemove', (e) => onPointerMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', onPointerUp);
+
+      container.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      window.addEventListener('touchmove', (e) => {
+        if (teacherState.isDragging && e.touches.length === 1) {
+          onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+      window.addEventListener('touchend', onPointerUp);
+    }
+
+    /**
+     * ==========================================
+     * 輔助提示工具
+     * ==========================================
+     */
+    function updateMascotSpeech(msg) {
+      const speechEl = document.getElementById('teacherSpeechText');
+      if (speechEl) speechEl.textContent = normalizeHKPrimaryWords(msg);
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const msgEl = document.getElementById('toastMessage');
+      if (banner && msgEl) {
+        msgEl.textContent = normalizeHKPrimaryWords(msg);
+        banner.classList.remove('hidden');
+      }
+    }
+
+    function hideToast() {
+      const banner = document.getElementById('toastBanner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    function escapeHTML(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /**
+     * ==========================================
+     * 應用程式總啟動函式（跨平台雙重保險初始化，特別強化 Android Chrome 沙盒相容性）
+     * ==========================================
+     */
+    function bootApp() {
+      try {
+        const inputEl = document.getElementById('textInput');
+        if (inputEl && !inputEl.value.trim()) {
+          inputEl.value = SAMPLE_TEXT;
+        }
+        onTextChanged();
+      } catch (e) {
+        console.warn('Text init warning:', e);
+      }
+
+      try {
+        if ('speechSynthesis' in window) {
+          selectDefaultCantoneseFemaleVoice();
+          window.speechSynthesis.onvoiceschanged = selectDefaultCantoneseFemaleVoice;
+        }
+      } catch (e) {
+        console.warn('Speech init warning:', e);
+      }
+
+      try { initCropCanvasEvents(); } catch (e) { console.warn(e); }
+      try { initTeacherMascot(); } catch (e) { console.warn(e); }
+      try { initMagicSparkleTrail(); } catch (e) { console.warn(e); }
+      try { requestMicPermissionOnEntry(); } catch (e) { console.warn(e); }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      setTimeout(bootApp, 0);
+    }
+  </script>
+</body>
+</html>
