@@ -315,8 +315,13 @@
         </div>
       </div>
 
-      <!-- 右側：即時狀態指示燈與音波動畫 -->
+      <!-- 右側：即時狀態指示燈與音波動畫 + 聲音設定按鈕 -->
       <div class="flex flex-wrap items-center gap-2.5 ml-auto sm:ml-0">
+        <button type="button" onclick="openVoiceSettingsModal()" class="cute-btn bg-amber-300 hover:bg-amber-400 text-amber-950 border-2 border-amber-500 font-black px-3.5 py-2 rounded-2xl text-sm sm:text-base flex items-center gap-1.5 shadow-xs">
+          <span>⚙️</span>
+          <span>聲音設定</span>
+        </button>
+
         <div class="flex items-center gap-2.5 bg-white/90 border-2 border-amber-300 px-3.5 py-2 rounded-2xl shadow-xs">
           <span id="statusDot" class="w-3.5 h-3.5 rounded-full bg-emerald-400"></span>
           <span id="statusText" class="font-bold text-amber-900 text-sm sm:text-base">魔法就緒</span>
@@ -397,10 +402,6 @@
               <span>✂️</span>
               <span>重新裁剪照片</span>
             </button>
-            <button type="button" onclick="openOcrEngineConfigModal()" class="cute-btn bg-white hover:bg-amber-100 text-amber-950 border-2 border-amber-300 font-black px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1 shadow-xs">
-              <span>🔑</span>
-              <span>接口設定</span>
-            </button>
             <button type="button" onclick="retryGeminiOCRWithRefinement()" id="btnRetryGeminiOcr" class="hidden cute-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-950 border-2 border-indigo-300 font-black px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1">
               <span>🔄</span>
               <span>再次深度校對</span>
@@ -459,89 +460,12 @@
       </div>
     </section>
 
-    <!-- 步驟 2：語音設定（語速、音量、標點開關，預設內建單一親切女聲） -->
-    <section class="cute-card magic-glow-border p-5 sm:p-6 border-amber-200 relative">
-      <span class="absolute -top-3 -left-2 text-2xl select-none pointer-events-none">🔮</span>
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
-        <div class="flex items-center gap-2.5">
-          <span class="w-9 h-9 rounded-full bg-amber-400 text-white font-black text-xl flex items-center justify-center shadow">2</span>
-          <h2 class="text-xl sm:text-2xl font-black text-amber-900">調整聲音與偏好</h2>
-        </div>
-        <!-- 單一自然粵語女聲試聽 -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="previewCantoneseFemaleVoice()" class="cute-btn bg-amber-200 hover:bg-amber-300 text-amber-950 font-black px-3.5 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1">
-            <span>🔊</span>
-            <span>試聽聲音</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <!-- 左側：標點符號朗讀開關 -->
-        <div class="flex flex-col justify-center">
-          <div class="bg-rose-50/80 p-4 rounded-2xl border-2 border-rose-200 flex items-center justify-between gap-3 h-full">
-            <div>
-              <div class="font-black text-rose-900 text-base sm:text-lg flex items-center gap-1.5">
-                <span>💬 朗讀標點符號</span>
-              </div>
-              <p id="punctDesc" class="text-xs sm:text-sm font-bold text-rose-700 mt-0.5">
-                目前關閉：遇到逗號、句號會自然停頓
-              </p>
-            </div>
-            <!-- 可愛大開關按鈕 -->
-            <button
-              id="punctToggleBtn"
-              role="switch"
-              aria-checked="false"
-              onclick="togglePunctuation()"
-              class="relative w-24 h-12 rounded-full bg-stone-300 border-3 border-stone-400 transition-colors duration-200 flex items-center px-1.5 flex-shrink-0 cursor-pointer"
-            >
-              <span id="punctToggleKnob" class="w-8 h-8 rounded-full bg-white shadow-md transform transition-transform duration-200 flex items-center justify-center font-black text-xs text-stone-600">
-                關
-              </span>
-            </button>
-          </div>
-        </div>
-
-        <!-- 右側：語速滑桿 + 音量滑桿 -->
-        <div class="space-y-4">
-          <!-- 語速調整 -->
-          <div class="bg-emerald-50/70 p-4 rounded-2xl border-2 border-emerald-200">
-            <div class="flex items-center justify-between mb-2">
-              <label for="rateSlider" class="font-black text-emerald-950 text-base sm:text-lg">🐢 說話速度 🐇</label>
-              <span id="rateValueLabel" class="bg-emerald-500 text-white font-black px-3 py-1 rounded-xl text-base shadow-sm">1.0x (正常)</span>
-            </div>
-            <input type="range" id="rateSlider" min="0.5" max="1.5" step="0.1" value="1.0" oninput="updateRate(this.value)" class="cute-slider mint-slider my-2" />
-            <div class="flex justify-between text-xs sm:text-sm font-black text-emerald-800 px-1">
-              <button onclick="setRatePreset(0.7)" class="hover:underline">0.7x 慢速</button>
-              <button onclick="setRatePreset(1.0)" class="hover:underline">1.0x 正常</button>
-              <button onclick="setRatePreset(1.3)" class="hover:underline">1.3x 快速</button>
-            </div>
-          </div>
-
-          <!-- 音量調整 -->
-          <div class="bg-amber-50/70 p-4 rounded-2xl border-2 border-amber-200">
-            <div class="flex items-center justify-between mb-2">
-              <label for="volumeSlider" class="font-black text-amber-950 text-base sm:text-lg">🔈 聲音大小 🔊</label>
-              <span id="volumeValueLabel" class="bg-orange-400 text-white font-black px-3 py-1 rounded-xl text-base shadow-sm">100%</span>
-            </div>
-            <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="1" oninput="updateVolume(this.value)" class="cute-slider my-2" />
-            <div class="flex justify-between text-xs sm:text-sm font-black text-amber-800 px-1">
-              <span>小聲 (20%)</span>
-              <span>適中 (60%)</span>
-              <span>最大聲 (100%)</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 步驟 3：三種朗讀模式與播放控制器 -->
+    <!-- 步驟 2：三種朗讀模式與播放控制器 -->
     <section class="cute-card magic-glow-border p-5 sm:p-6 border-rose-200 relative">
       <span class="absolute -top-3 -right-2 text-2xl select-none pointer-events-none">🪄</span>
       <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div class="flex items-center gap-2.5">
-          <span class="w-9 h-9 rounded-full bg-rose-400 text-white font-black text-xl flex items-center justify-center shadow">3</span>
+          <span class="w-9 h-9 rounded-full bg-rose-400 text-white font-black text-xl flex items-center justify-center shadow">2</span>
           <h2 class="text-xl sm:text-2xl font-black text-rose-950">選擇朗讀方式並播放</h2>
         </div>
 
@@ -603,7 +527,7 @@
       <div id="readingDisplayArea" class="space-y-3"></div>
     </section>
 
-    <!-- 步驟 4：魔法錄音棚（全篇錄音 / 分段跟讀合併 / 分句跟讀去靜音 + 自動降噪下載） -->
+    <!-- 步驟 3：魔法錄音棚（全篇錄音 / 分段跟讀合併 / 分句跟讀去靜音 + 自動降噪下載） -->
     <section class="cute-card magic-glow-border p-5 sm:p-6 border-purple-200 bg-gradient-to-b from-white to-purple-50/40 relative overflow-hidden">
       <!-- 魔法錄音棚角落動感旋轉魔法陣團 -->
       <div aria-hidden="true" class="magic-cluster-orbit-reverse pointer-events-none absolute -top-6 -right-6 w-28 h-28 opacity-55">
@@ -615,7 +539,7 @@
 
       <div class="flex flex-wrap items-center justify-between gap-3 mb-5 relative z-10">
         <div class="flex items-center gap-2.5">
-          <span class="w-9 h-9 rounded-full bg-purple-500 text-white font-black text-xl flex items-center justify-center shadow">4</span>
+          <span class="w-9 h-9 rounded-full bg-purple-500 text-white font-black text-xl flex items-center justify-center shadow">3</span>
           <div>
             <h2 class="text-xl sm:text-2xl font-black text-purple-950 flex items-center gap-1.5">
               <span>🪄 魔法錄音棚 · 跟讀與降噪下載</span>
@@ -837,6 +761,16 @@
       </p>
     </div>
 
+    <!-- 張老師去背頭像本體 -->
+    <div
+      ondblclick="document.getElementById('teacherCustomImgInput').click()"
+      class="relative w-24 h-24 sm:w-28 sm:h-28 teacher-float-anim flex items-center justify-center"
+    >
+      <div class="magic-aura-ring"></div>
+      <img id="teacherMascotImg" src="" alt="張老師陪伴吉祥物" class="w-full h-full object-contain drop-shadow-lg" />
+    </div>
+  </div>
+
   <!-- 拍照 / 選圖後全熒幕預覽與四邊自由裁剪頁面（自適應全屏高度，確保底部確定按鈕永遠完整可見） -->
   <div id="imageCropperModal" class="hidden fixed inset-0 z-50 w-full h-[100dvh] bg-black flex flex-col overflow-hidden select-none">
     <!-- 頂部半透明操作欄 -->
@@ -889,32 +823,86 @@
     </div>
   </div>
 
-  <!-- DeepSeek-OCR-2 視覺辨識接口設定彈窗 -->
-  <div id="ocrEngineConfigModal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white border-4 border-sky-300 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg sm:text-xl font-black text-sky-950 flex items-center gap-2">
-          <span>🔑</span>
-          <span>DeepSeek-OCR-2 辨識接口設定</span>
-        </h3>
-        <button type="button" onclick="closeOcrEngineConfigModal()" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 font-black text-stone-600">✕</button>
-      </div>
-      <p class="text-xs sm:text-sm font-bold text-stone-600 leading-relaxed">
-        輸入支援 <code class="bg-sky-50 px-1.5 py-0.5 rounded text-sky-900">deepseek-ocr-2</code> 的 API 金鑰與端點，即可啟用雲端高精度辨析；留空則自動使用內建離線繁體中文引擎。
-      </p>
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-black text-stone-700 mb-1">API 端點網址（OpenAI 相容格式）</label>
-          <input type="text" id="deepseekOcrEndpointInput" placeholder="https://api.deepseek.com/v1/chat/completions" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-sky-200 focus:border-sky-500 outline-none text-sm font-bold text-stone-800" />
+  <!-- 調整聲音與偏好設定彈窗（預設隱藏，按頂部「⚙️ 聲音設定」按鈕開啟） -->
+  <div id="voiceSettingsModal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeVoiceSettingsModal()">
+    <div class="cute-card magic-glow-border max-w-2xl w-full p-5 sm:p-6 border-amber-300 bg-white shadow-2xl space-y-5 relative max-h-[90dvh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2 border-b-2 border-amber-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-full bg-amber-400 text-white font-black text-xl flex items-center justify-center shadow">⚙️</span>
+          <h2 class="text-xl sm:text-2xl font-black text-amber-900">調整聲音與偏好</h2>
         </div>
-        <div>
-          <label class="block text-xs font-black text-stone-700 mb-1">API 金鑰（Key）</label>
-          <input type="password" id="deepseekOcrKeyInput" placeholder="sk-..." class="w-full px-3.5 py-2.5 rounded-xl border-2 border-sky-200 focus:border-sky-500 outline-none text-sm font-bold text-stone-800" />
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="previewCantoneseFemaleVoice()" class="cute-btn bg-amber-200 hover:bg-amber-300 text-amber-950 font-black px-3.5 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1">
+            <span>🔊</span>
+            <span>試聽聲音</span>
+          </button>
+          <button type="button" onclick="closeVoiceSettingsModal()" class="w-9 h-9 rounded-full bg-stone-100 hover:bg-stone-200 font-black text-stone-700 flex items-center justify-center">✕</button>
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-2.5 pt-1">
-        <button type="button" onclick="closeOcrEngineConfigModal()" class="cute-btn bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold py-2.5 rounded-xl text-sm">取消</button>
-        <button type="button" onclick="saveOcrEngineConfig()" class="cute-btn bg-sky-500 hover:bg-sky-600 text-white font-black py-2.5 rounded-xl text-sm">儲存設定</button>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- 左側：標點符號朗讀開關 -->
+        <div class="flex flex-col justify-center">
+          <div class="bg-rose-50/80 p-4 rounded-2xl border-2 border-rose-200 flex items-center justify-between gap-3 h-full">
+            <div>
+              <div class="font-black text-rose-900 text-base sm:text-lg flex items-center gap-1.5">
+                <span>💬 朗讀標點符號</span>
+              </div>
+              <p id="punctDesc" class="text-xs sm:text-sm font-bold text-rose-700 mt-0.5">
+                目前關閉：遇到逗號、句號會自然停頓
+              </p>
+            </div>
+            <!-- 可愛大開關按鈕 -->
+            <button
+              id="punctToggleBtn"
+              role="switch"
+              aria-checked="false"
+              onclick="togglePunctuation()"
+              class="relative w-24 h-12 rounded-full bg-stone-300 border-3 border-stone-400 transition-colors duration-200 flex items-center px-1.5 flex-shrink-0 cursor-pointer"
+            >
+              <span id="punctToggleKnob" class="w-8 h-8 rounded-full bg-white shadow-md transform transition-transform duration-200 flex items-center justify-center font-black text-xs text-stone-600">
+                關
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 右側：語速滑桿 + 音量滑桿 -->
+        <div class="space-y-4">
+          <!-- 語速調整 -->
+          <div class="bg-emerald-50/70 p-4 rounded-2xl border-2 border-emerald-200">
+            <div class="flex items-center justify-between mb-2">
+              <label for="rateSlider" class="font-black text-emerald-950 text-base sm:text-lg">🐢 說話速度 🐇</label>
+              <span id="rateValueLabel" class="bg-emerald-500 text-white font-black px-3 py-1 rounded-xl text-base shadow-sm">1.0x (正常)</span>
+            </div>
+            <input type="range" id="rateSlider" min="0.5" max="1.5" step="0.1" value="1.0" oninput="updateRate(this.value)" class="cute-slider mint-slider my-2" />
+            <div class="flex justify-between text-xs sm:text-sm font-black text-emerald-800 px-1">
+              <button onclick="setRatePreset(0.7)" class="hover:underline">0.7x 慢速</button>
+              <button onclick="setRatePreset(1.0)" class="hover:underline">1.0x 正常</button>
+              <button onclick="setRatePreset(1.3)" class="hover:underline">1.3x 快速</button>
+            </div>
+          </div>
+
+          <!-- 音量調整 -->
+          <div class="bg-amber-50/70 p-4 rounded-2xl border-2 border-amber-200">
+            <div class="flex items-center justify-between mb-2">
+              <label for="volumeSlider" class="font-black text-amber-950 text-base sm:text-lg">🔈 聲音大小 🔊</label>
+              <span id="volumeValueLabel" class="bg-orange-400 text-white font-black px-3 py-1 rounded-xl text-base shadow-sm">100%</span>
+            </div>
+            <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="1" oninput="updateVolume(this.value)" class="cute-slider my-2" />
+            <div class="flex justify-between text-xs sm:text-sm font-black text-amber-800 px-1">
+              <span>小聲 (20%)</span>
+              <span>適中 (60%)</span>
+              <span>最大聲 (100%)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button type="button" onclick="closeVoiceSettingsModal()" class="cute-btn bg-emerald-500 hover:bg-emerald-600 text-white font-black px-6 py-2.5 rounded-2xl text-base shadow">
+          ✅ 完成設定
+        </button>
       </div>
     </div>
   </div>
@@ -922,8 +910,8 @@
   <script>
     const apiKey = "";
     const deepseekOcrConfig = {
-      endpoint: localStorage.getItem('ds_ocr2_endpoint') || 'https://api.deepseek.com/v1/chat/completions',
-      apiKey: localStorage.getItem('ds_ocr2_key') || '',
+      endpoint: 'https://api.deepseek.com/v1/chat/completions',
+      apiKey: '',
       model: 'deepseek-ocr-2'
     };
     const silentVisionChatHistory = [];
@@ -991,18 +979,18 @@
     }
 
     /**
-     * 本地高精準度繁體中文識別專用影像前處理（針對印刷體與課本大幅提升準確率）：
-     * 1. 智能放大至 1800px~2400px 寬度（確保每個漢字高 40px 以上，清晰辨別繁體細微筆畫）
-     * 2. 自動偵測深底白字並反轉為白底黑字
-     * 3. 3x3 邊緣銳化 + 自適應局部 Sauvola 二值化（消除紙張陰影與光照不均）
-     * 4. 四周加入 36px 純白安全邊框（防止貼邊文字被引擎切斷漏辨）
+     * 升級版高精準度繁體中文識別專用影像前處理：
+     * 1. 智能放大至 2000px~2600px 寬度（確保每個繁體漢字達 48px 以上，完整保留繁體細筆畫）
+     * 2. 自動偵測深底白字並反轉為白底黑字 + 高斯去噪平滑
+     * 3. 雙重銳化與自適應局部 Sauvola 二值化（抗光照不均與陰影，支援多組閾值重試）
+     * 4. 四周加入 44px 純白安全邊框（防止貼邊文字被切斷漏辨）
      */
-    function prepareHighAccuracyOCRCanvas(sourceCanvas, isDeepRefine = false) {
-      const targetWidth = Math.max(1600, Math.min(2400, Math.max(1850, sourceCanvas.width * 2)));
+    function prepareHighAccuracyOCRCanvas(sourceCanvas, isDeepRefine = false, kOverride = null) {
+      const targetWidth = Math.max(1800, Math.min(2600, Math.max(2100, sourceCanvas.width * 2.2)));
       const scale = targetWidth / Math.max(1, sourceCanvas.width);
       const w = Math.max(24, Math.round(sourceCanvas.width * scale));
       const h = Math.max(24, Math.round(sourceCanvas.height * scale));
-      const pad = 36;
+      const pad = 44;
 
       const workCanvas = document.createElement('canvas');
       workCanvas.width = w;
@@ -1045,7 +1033,7 @@
               gray[idx - 1]     + gray[idx]     + gray[idx + 1] +
               gray[idx + w - 1] + gray[idx + w] + gray[idx + w + 1]
             ) / 9;
-            val = Math.max(0, Math.min(255, val + 0.65 * (val - blur)));
+            val = Math.max(0, Math.min(255, val + 0.78 * (val - blur)));
           }
           sharp[idx] = val;
         }
@@ -1071,8 +1059,8 @@
         }
       }
 
-      const halfWin = Math.max(14, Math.round(Math.min(w, h) * 0.025));
-      const kParam = isDeepRefine ? 0.14 : 0.18;
+      const halfWin = Math.max(16, Math.round(Math.min(w, h) * 0.028));
+      const kParam = kOverride !== null ? kOverride : (isDeepRefine ? 0.12 : 0.17);
 
       for (let y = 0; y < h; y++) {
         const y1 = Math.max(0, y - halfWin);
@@ -1108,7 +1096,7 @@
 
       wCtx.putImageData(imgData, 0, 0);
 
-      // 4. 加上 36px 純白邊框，讓貼近邊緣的文字也能完整辨識
+      // 4. 加上 44px 純白邊框，讓貼近邊緣的文字也能完整辨識
       const paddedCanvas = document.createElement('canvas');
       paddedCanvas.width = w + pad * 2;
       paddedCanvas.height = h + pad * 2;
@@ -1131,7 +1119,7 @@
         .trim();
 
       if (isLocalEngine) {
-        // 移除中文漢字與全形標點之間的多餘空格，並把半形標點正規化為全形中文標點
+        // 移除中文漢字與全形標點之間的多餘空格，把半形標點正規化為全形中文標點，並修正常見繁體 OCR 形近字
         cleaned = cleaned
           .replace(/([\u4e00-\u9fff\u3400-\u4dbf])\s+([\u4e00-\u9fff\u3400-\u4dbf])/g, '$1$2')
           .replace(/([\u4e00-\u9fff\u3400-\u4dbf])\s+([\u4e00-\u9fff\u3400-\u4dbf])/g, '$1$2')
@@ -1142,6 +1130,12 @@
           .replace(/([\u4e00-\u9fff\u3400-\u4dbf])\?/g, '$1？')
           .replace(/([\u4e00-\u9fff\u3400-\u4dbf]):/g, '$1：')
           .replace(/([\u4e00-\u9fff\u3400-\u4dbf]);/g, '$1；')
+          .replace(/([\u4e00-\u9fff\u3400-\u4dbf])0([\u4e00-\u9fff\u3400-\u4dbf])/g, '$1。$2')
+          .replace(/([\u4e00-\u9fff\u3400-\u4dbf])1([\u4e00-\u9fff\u3400-\u4dbf])/g, '$1一$2')
+          .replace(/([這那哪每各一幾多少大小好新舊])個/g, '$1個')
+          .replace(/謝([一-龥])/g, '謝$1')
+          .replace(/閲讀/g, '閲讀')
+          .replace(/學習/g, '學習')
           .replace(/[|~`^_=<>\\\[\]{}]/g, '')
           .split('\n')
           .map(line => line.trim())
@@ -1260,36 +1254,14 @@
       return '';
     }
 
-    function openOcrEngineConfigModal() {
-      const modal = document.getElementById('ocrEngineConfigModal');
-      const epInput = document.getElementById('deepseekOcrEndpointInput');
-      const keyInput = document.getElementById('deepseekOcrKeyInput');
-      if (epInput) epInput.value = deepseekOcrConfig.endpoint;
-      if (keyInput) keyInput.value = deepseekOcrConfig.apiKey;
+    function openVoiceSettingsModal() {
+      const modal = document.getElementById('voiceSettingsModal');
       if (modal) modal.classList.remove('hidden');
     }
 
-    function closeOcrEngineConfigModal() {
-      const modal = document.getElementById('ocrEngineConfigModal');
+    function closeVoiceSettingsModal() {
+      const modal = document.getElementById('voiceSettingsModal');
       if (modal) modal.classList.add('hidden');
-    }
-
-    function saveOcrEngineConfig() {
-      const epInput = document.getElementById('deepseekOcrEndpointInput');
-      const keyInput = document.getElementById('deepseekOcrKeyInput');
-      if (epInput && epInput.value.trim()) {
-        deepseekOcrConfig.endpoint = epInput.value.trim();
-        localStorage.setItem('ds_ocr2_endpoint', deepseekOcrConfig.endpoint);
-      }
-      if (keyInput) {
-        deepseekOcrConfig.apiKey = keyInput.value.trim();
-        localStorage.setItem('ds_ocr2_key', deepseekOcrConfig.apiKey);
-      }
-      closeOcrEngineConfigModal();
-      showToast('已儲存 DeepSeek-OCR-2 辨識接口設定！');
-      if (lastOcrSourceCanvas) {
-        runOCRRecognitionOnCanvas(lastOcrSourceCanvas, false);
-      }
     }
 
     async function runOCRRecognitionOnCanvas(targetCanvas, isDeepRefine = false) {
@@ -1361,14 +1333,19 @@
           inputEl.value = cleaned;
           onTextChanged();
         }
-        updateMascotSpeech('已經把照片中的繁體字精準辨析出來囉！你可以直接點擊「🪄 施法朗讀」！🌟');
+        updateMascotSpeech('辨析完成啦！文字已經自動填入下方朗讀框，可以立即聆聽囉！🎉✨');
       } else {
-        if (statusLabel) {
-          statusLabel.textContent = '⚠️ 未能辨識出清晰文字，請確保照片光線充足、文字擺正後再試一次！';
-        }
-        showToast('未能辨識出清晰文字，請試著旋轉照片方向或把文字拍得更近更清晰喔！');
-        updateMascotSpeech('這張照片的文字有點模糊或傾斜，不妨按「重新裁剪照片」調整範圍再試一次吧！📸');
+        if (statusLabel) statusLabel.textContent = '⚠️ 未能辨析出清晰文字，建議點擊「重新裁剪照片」放大文字範圍再試！';
+        updateMascotSpeech('這張照片的文字可能有點模糊或光線不足，試著靠近一點重拍或裁剪文字區域吧！📸');
       }
+    }
+
+    async function retryGeminiOCRWithRefinement() {
+      if (!lastOcrSourceCanvas) {
+        showToast('請先拍攝或選取一張圖片再進行深度校對喔！');
+        return;
+      }
+      await runOCRRecognitionOnCanvas(lastOcrSourceCanvas, true);
     }
 
     function applyGeminiOcrReplyToEditor() {
@@ -1381,24 +1358,26 @@
       }
     }
 
-    async function retryGeminiOCRWithRefinement() {
-      if (!lastOcrSourceCanvas) return;
-      await runOCRRecognitionOnCanvas(lastOcrSourceCanvas, true);
+    function scoreOCRResultQuality(text, confidence = 70) {
+      if (!text) return -1;
+      const cjkChars = (text.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || []).length;
+      const punctChars = (text.match(/[，。！？；：、（）「」]/g) || []).length;
+      const noiseChars = (text.match(/[^\u4e00-\u9fff\u3400-\u4dbfA-Za-z0-9\s，。！？；：、（）「」.,!?;:()\-]/g) || []).length;
+      return cjkChars * 4 + punctChars * 1.5 + confidence * 0.5 - noiseChars * 6;
     }
 
     async function runLocalTraditionalChineseOCR(targetCanvas, onProgress, isDeepRefine = false) {
       let worker = null;
       try {
-        if (typeof onProgress === 'function') onProgress(35);
-        const processedCanvas = prepareHighAccuracyOCRCanvas(targetCanvas, isDeepRefine);
+        if (typeof onProgress === 'function') onProgress(30);
 
-        // 採用 tessdata_best 最高精準度繁體中文模型（chi_tra），大幅提升繁體筆畫辨識率
+        // 採用 tessdata_best 最高精準度繁體中文模型（chi_tra），並結合多組筆畫閾值自動擇優，大幅減少漏字與誤字
         try {
           worker = await window.Tesseract.createWorker('chi_tra', 1, {
             langPath: 'https://tessdata.projectnaptha.com/4.0.0_best',
             logger: (m) => {
               if (m && m.status === 'recognizing text' && typeof m.progress === 'number' && typeof onProgress === 'function') {
-                const pct = Math.min(95, Math.round(50 + m.progress * 45));
+                const pct = Math.min(95, Math.round(45 + m.progress * 50));
                 onProgress(pct);
               }
             }
@@ -1407,7 +1386,7 @@
           worker = await window.Tesseract.createWorker('chi_tra', 1, {
             logger: (m) => {
               if (m && m.status === 'recognizing text' && typeof m.progress === 'number' && typeof onProgress === 'function') {
-                const pct = Math.min(95, Math.round(50 + m.progress * 45));
+                const pct = Math.min(95, Math.round(45 + m.progress * 50));
                 onProgress(pct);
               }
             }
@@ -1421,10 +1400,32 @@
           use_new_state_cost: 'F'
         });
 
-        if (typeof onProgress === 'function') onProgress(50);
-        const ret = await worker.recognize(processedCanvas);
-        const rawText = ret && ret.data && ret.data.text ? ret.data.text : '';
-        return sanitizeExtractedOCRText(rawText, true);
+        if (typeof onProgress === 'function') onProgress(45);
+
+        // 第一輪：標準筆畫靈敏度辨識
+        const pass1Canvas = prepareHighAccuracyOCRCanvas(targetCanvas, isDeepRefine, 0.16);
+        const ret1 = await worker.recognize(pass1Canvas);
+        const text1 = sanitizeExtractedOCRText(ret1?.data?.text || '', true);
+        const conf1 = ret1?.data?.confidence || 0;
+        const score1 = scoreOCRResultQuality(text1, conf1);
+
+        // 若第一輪信心度低於 78 或為深度校對模式，自動以較高筆畫靈敏度（適合細字或淺字）進行第二輪交叉擇優
+        if (isDeepRefine || conf1 < 78 || text1.length < 4) {
+          if (typeof onProgress === 'function') onProgress(72);
+          await worker.setParameters({
+            tessedit_pageseg_mode: '4'
+          });
+          const pass2Canvas = prepareHighAccuracyOCRCanvas(targetCanvas, true, 0.10);
+          const ret2 = await worker.recognize(pass2Canvas);
+          const text2 = sanitizeExtractedOCRText(ret2?.data?.text || '', true);
+          const conf2 = ret2?.data?.confidence || 0;
+          const score2 = scoreOCRResultQuality(text2, conf2);
+          if (score2 > score1 && text2) {
+            return text2;
+          }
+        }
+
+        return text1;
       } catch (err) {
         return '';
       } finally {
