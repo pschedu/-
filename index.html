@@ -362,7 +362,7 @@
           <!-- 直接開啟手機系統相機拍攝（拍完立刻進入四邊自由剪裁畫面） -->
           <label for="nativeCameraInput" onclick="handleStop()" class="cute-btn bg-rose-500 hover:bg-rose-600 text-white font-bold px-4 py-2.5 rounded-2xl flex items-center gap-2 text-base sm:text-lg cursor-pointer select-none">
             <span>📸</span>
-            <span>系統相機拍照</span>
+            <span>相機拍照</span>
           </label>
           <input type="file" id="nativeCameraInput" accept="image/*" capture="environment" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;" onchange="handleImageUpload(event)" />
 
@@ -404,7 +404,7 @@
             </button>
             <button type="button" onclick="retryGeminiOCRWithRefinement()" id="btnRetryGeminiOcr" class="hidden cute-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-950 border-2 border-indigo-300 font-black px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1">
               <span>🔄</span>
-              <span>再次深度校對</span>
+              <span>潦草手寫／複雜表格深度精辨</span>
             </button>
           </div>
         </div>
@@ -517,10 +517,34 @@
           </button>
         </div>
 
-        <!-- 模式說明小字 -->
-        <p id="modeInstruction" class="text-center font-bold text-amber-900 text-sm sm:text-base mt-3">
-          ✨ 全篇模式：張老師會從頭到尾連貫朗讀整篇文章，並自動標示正在朗讀的句子。
-        </p>
+        <!-- 當眼處融合：朗讀標點符號開關 + 模式說明 -->
+        <div class="mt-4 pt-3 border-t-2 border-amber-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 px-2">
+          <p id="modeInstruction" class="text-center sm:text-left font-bold text-amber-900 text-sm sm:text-base flex-1">
+            ✨ 全篇模式：張老師會從頭到尾連貫朗讀整篇文章，並自動標示正在朗讀的句子。
+          </p>
+
+          <div class="bg-white/95 px-3.5 py-2 rounded-2xl border-2 border-rose-300 flex items-center gap-3 shadow-xs flex-shrink-0">
+            <div>
+              <div class="font-black text-rose-950 text-sm sm:text-base flex items-center gap-1">
+                <span>💬 朗讀標點符號</span>
+              </div>
+              <p id="punctDesc" class="text-[11px] sm:text-xs font-bold text-rose-700">
+                關閉：自然停頓
+              </p>
+            </div>
+            <button
+              id="punctToggleBtn"
+              role="switch"
+              aria-checked="false"
+              onclick="togglePunctuation()"
+              class="relative w-20 h-10 rounded-full bg-stone-300 border-2 border-stone-400 transition-colors duration-200 flex items-center px-1 flex-shrink-0 cursor-pointer"
+            >
+              <span id="punctToggleKnob" class="w-7 h-7 rounded-full bg-white shadow-md transform transition-transform duration-200 flex items-center justify-center font-black text-xs text-stone-600">
+                關
+              </span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- 互動朗讀視圖區（全篇高亮 / 分段卡片 / 分句卡片） -->
@@ -825,11 +849,11 @@
 
   <!-- 調整聲音與偏好設定彈窗（預設隱藏，按頂部「⚙️ 聲音設定」按鈕開啟） -->
   <div id="voiceSettingsModal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeVoiceSettingsModal()">
-    <div class="cute-card magic-glow-border max-w-2xl w-full p-5 sm:p-6 border-amber-300 bg-white shadow-2xl space-y-5 relative max-h-[90dvh] overflow-y-auto">
+    <div class="cute-card magic-glow-border max-w-xl w-full p-5 sm:p-6 border-amber-300 bg-white shadow-2xl space-y-5 relative max-h-[90dvh] overflow-y-auto">
       <div class="flex items-center justify-between gap-2 border-b-2 border-amber-100 pb-3">
         <div class="flex items-center gap-2.5">
           <span class="w-9 h-9 rounded-full bg-amber-400 text-white font-black text-xl flex items-center justify-center shadow">⚙️</span>
-          <h2 class="text-xl sm:text-2xl font-black text-amber-900">調整聲音與偏好</h2>
+          <h2 class="text-xl sm:text-2xl font-black text-amber-900">調整說話速度與音量</h2>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" onclick="previewCantoneseFemaleVoice()" class="cute-btn bg-amber-200 hover:bg-amber-300 text-amber-950 font-black px-3.5 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1">
@@ -840,61 +864,32 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <!-- 左側：標點符號朗讀開關 -->
-        <div class="flex flex-col justify-center">
-          <div class="bg-rose-50/80 p-4 rounded-2xl border-2 border-rose-200 flex items-center justify-between gap-3 h-full">
-            <div>
-              <div class="font-black text-rose-900 text-base sm:text-lg flex items-center gap-1.5">
-                <span>💬 朗讀標點符號</span>
-              </div>
-              <p id="punctDesc" class="text-xs sm:text-sm font-bold text-rose-700 mt-0.5">
-                目前關閉：遇到逗號、句號會自然停頓
-              </p>
-            </div>
-            <!-- 可愛大開關按鈕 -->
-            <button
-              id="punctToggleBtn"
-              role="switch"
-              aria-checked="false"
-              onclick="togglePunctuation()"
-              class="relative w-24 h-12 rounded-full bg-stone-300 border-3 border-stone-400 transition-colors duration-200 flex items-center px-1.5 flex-shrink-0 cursor-pointer"
-            >
-              <span id="punctToggleKnob" class="w-8 h-8 rounded-full bg-white shadow-md transform transition-transform duration-200 flex items-center justify-center font-black text-xs text-stone-600">
-                關
-              </span>
-            </button>
+      <div class="space-y-4">
+        <!-- 語速調整 -->
+        <div class="bg-emerald-50/70 p-4 rounded-2xl border-2 border-emerald-200">
+          <div class="flex items-center justify-between mb-2">
+            <label for="rateSlider" class="font-black text-emerald-950 text-base sm:text-lg">🐢 說話速度 🐇</label>
+            <span id="rateValueLabel" class="bg-emerald-500 text-white font-black px-3 py-1 rounded-xl text-base shadow-sm">1.0x (正常)</span>
+          </div>
+          <input type="range" id="rateSlider" min="0.5" max="1.5" step="0.1" value="1.0" oninput="updateRate(this.value)" class="cute-slider mint-slider my-2" />
+          <div class="flex justify-between text-xs sm:text-sm font-black text-emerald-800 px-1">
+            <button onclick="setRatePreset(0.7)" class="hover:underline">0.7x 慢速</button>
+            <button onclick="setRatePreset(1.0)" class="hover:underline">1.0x 正常</button>
+            <button onclick="setRatePreset(1.3)" class="hover:underline">1.3x 快速</button>
           </div>
         </div>
 
-        <!-- 右側：語速滑桿 + 音量滑桿 -->
-        <div class="space-y-4">
-          <!-- 語速調整 -->
-          <div class="bg-emerald-50/70 p-4 rounded-2xl border-2 border-emerald-200">
-            <div class="flex items-center justify-between mb-2">
-              <label for="rateSlider" class="font-black text-emerald-950 text-base sm:text-lg">🐢 說話速度 🐇</label>
-              <span id="rateValueLabel" class="bg-emerald-500 text-white font-black px-3 py-1 rounded-xl text-base shadow-sm">1.0x (正常)</span>
-            </div>
-            <input type="range" id="rateSlider" min="0.5" max="1.5" step="0.1" value="1.0" oninput="updateRate(this.value)" class="cute-slider mint-slider my-2" />
-            <div class="flex justify-between text-xs sm:text-sm font-black text-emerald-800 px-1">
-              <button onclick="setRatePreset(0.7)" class="hover:underline">0.7x 慢速</button>
-              <button onclick="setRatePreset(1.0)" class="hover:underline">1.0x 正常</button>
-              <button onclick="setRatePreset(1.3)" class="hover:underline">1.3x 快速</button>
-            </div>
+        <!-- 音量調整 -->
+        <div class="bg-amber-50/70 p-4 rounded-2xl border-2 border-amber-200">
+          <div class="flex items-center justify-between mb-2">
+            <label for="volumeSlider" class="font-black text-amber-950 text-base sm:text-lg">🔈 聲音大小 🔊</label>
+            <span id="volumeValueLabel" class="bg-orange-400 text-white font-black px-3 py-1 rounded-xl text-base shadow-sm">100%</span>
           </div>
-
-          <!-- 音量調整 -->
-          <div class="bg-amber-50/70 p-4 rounded-2xl border-2 border-amber-200">
-            <div class="flex items-center justify-between mb-2">
-              <label for="volumeSlider" class="font-black text-amber-950 text-base sm:text-lg">🔈 聲音大小 🔊</label>
-              <span id="volumeValueLabel" class="bg-orange-400 text-white font-black px-3 py-1 rounded-xl text-base shadow-sm">100%</span>
-            </div>
-            <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="1" oninput="updateVolume(this.value)" class="cute-slider my-2" />
-            <div class="flex justify-between text-xs sm:text-sm font-black text-amber-800 px-1">
-              <span>小聲 (20%)</span>
-              <span>適中 (60%)</span>
-              <span>最大聲 (100%)</span>
-            </div>
+          <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="1" oninput="updateVolume(this.value)" class="cute-slider my-2" />
+          <div class="flex justify-between text-xs sm:text-sm font-black text-amber-800 px-1">
+            <span>小聲 (20%)</span>
+            <span>適中 (60%)</span>
+            <span>最大聲 (100%)</span>
           </div>
         </div>
       </div>
@@ -909,11 +904,6 @@
 
   <script>
     const apiKey = "";
-    const deepseekOcrConfig = {
-      endpoint: 'https://api.deepseek.com/v1/chat/completions',
-      apiKey: '',
-      model: 'deepseek-ocr-2'
-    };
     const silentVisionChatHistory = [];
     let lastOcrSourceCanvas = null;
     let lastGeminiRecognizedText = "";
@@ -934,9 +924,23 @@
       selectedVoiceURI: 'gemini_natural'
     };
 
-    const SAMPLE_TEXT = `早安！今天的天氣真好，陽光普照，微風輕拂令人倍感舒暢。
-記得享用一份豐富的早餐，多喝温水，時刻保持愉快開朗的心情！
-無論是閲讀報紙、查看食譜，還是學習新知識，張老師都會陪伴你一起輕鬆聽讀。`;
+    // 溫暖正向鼓勵打招呼範例文章庫（每篇皆為三段）
+    const WARM_SAMPLE_ARTICLES = [
+      `早安呀！今天的天氣真好，陽光溫暖地灑進窗前，微風輕拂令人倍感舒暢。\n記得享用一份營養豐富的早餐，多喝温水，時刻保持愉快開朗的心情！\n無論是閲讀報紙、欣賞好文章，還是學習新知識，張老師都會一直陪伴着你輕鬆聽讀。`,
+      `你好呀！很高興今天能再次與你一起展開這段溫馨美好的聽讀時光。\n學習是一步一腳印的快樂旅程，只要每天進步一點點，就已經非常值得為自己鼓掌了！\n如果讀累了，不妨深呼吸放鬆一下，張老師隨時在這裡為你加油打氣。`,
+      `午安！願這陣和煦的微風，為你帶來滿滿的活力、平靜與好心情。\n每一段文字都藏着溫暖的力量，慢慢聽、細細讀，你一定會發現其中的樂趣！\n相信自己做得到，今天也要開開心心地享受閲讀與朗讀的每一刻喔。`,
+      `親愛的朋友，你好！歡迎來到張老師的魔法聽讀小天地，今天過得愉快嗎？\n無論外面的天氣如何，只要心裡懷着希望與微笑，每一天都是最美好的一天！\n現在就讓我們一起放輕鬆，用最自信、最響亮的聲音讀出精彩內容吧。`
+    ];
+
+    let lastSampleIdx = -1;
+    function getRandomWarmSampleArticle() {
+      let idx = Math.floor(Math.random() * WARM_SAMPLE_ARTICLES.length);
+      if (WARM_SAMPLE_ARTICLES.length > 1 && idx === lastSampleIdx) {
+        idx = (idx + 1) % WARM_SAMPLE_ARTICLES.length;
+      }
+      lastSampleIdx = idx;
+      return WARM_SAMPLE_ARTICLES[idx];
+    }
 
     const MOCK_OCR_TEXT = `健康生活小貼士
 每天保持充足睡眠，均衡飲食，多吃新鮮蔬果。
@@ -1168,87 +1172,93 @@
     }
 
     /**
-     * DeepSeek-OCR-2 視覺辨識通道（已完全移除原本模型，採用 deepseek-ocr-2 視覺轉錄架構）
+     * Gemini 視覺辨識通道：
+     * 1. 一般印刷體與日常文件優先採用 gemini-2.5-flash 快速高精度轉錄
+     * 2. 若遇到字跡極度潦草的手寫稿或複雜的跨頁巢狀表格（深度精辨模式或自動偵測複雜版面），自動切換至 gemini-3.1-pro-preview 與 gemini-2.5-pro 進行深度推理辨析
      */
-    async function requestDeepSeekOCR2(base64Image, mimeType = 'image/jpeg', onProgress, isDeepRefine = false) {
-      const activeKey = (deepseekOcrConfig.apiKey || apiKey || '').trim();
-      const endpointUrl = (deepseekOcrConfig.endpoint || 'https://api.deepseek.com/v1/chat/completions').trim();
-      if (!activeKey) {
-        return '';
-      }
-
-      const instructionPrompt = isDeepRefine
+    async function requestGeminiVisionOCR(base64Image, mimeType = 'image/jpeg', onProgress, isDeepRefine = false) {
+      const promptText = isDeepRefine
         ? [
-            '<image>',
-            '<|grounding|>請重新逐行、逐字深度校對這張圖片中的所有香港繁體中文、英文字母、數字與標點符號。',
-            '嚴格採用香港小學學習字詞表標準繁體字形（如「着」、「閲」、「説」、「吿」、「温」），確保零錯別字與零亂碼，只直接輸出純文字結果，不要加任何說明或 Markdown 符號。'
+            '你現在面對的可能是字跡極度潦草的手寫稿，或是結構複雜的跨頁巢狀表格與密集排版文件。',
+            '請運用最強的視覺空間與上下文語意推理能力，逐行、逐欄、逐字精準辨析這張圖片中的所有香港繁體中文、英文字母、數字與標點符號。',
+            '辨析規範：',
+            '1. 若為複雜表格或跨頁巢狀欄位，請依「由上至下、由左至右」的邏輯清楚排列每一列內容，同一列各欄之間以全形空格或頓號分隔，不遺漏任何儲存格。',
+            '2. 若為極度潦草手寫字，請結合筆順結構與前後文語意準確還原每個漢字。',
+            '3. 嚴格採用香港小學學習字詞表標準繁體字形（如進行助詞「着」、「閲」、「説」、「吿」、「温」）。',
+            '4. 只直接輸出純文字結果，絕對不要加任何解釋、開場白或 Markdown 標記（如 ```）。'
           ].join('\n')
         : [
-            '<image>',
-            '<|grounding|>請 100% 逐字精準辨析這張圖片中的所有香港繁體中文、英文字母、數字與標點符號。',
+            '請 100% 逐字精準辨析這張圖片中的所有香港繁體中文、英文字母、數字與標點符號。',
             '辨析規範：',
-            '1. 支援橫排（由左至右）、直排（由右至左）、課本印刷體、報章雜誌及清晰手寫字，依自然閱讀順序準確分段與換行。',
+            '1. 支援橫排（由左至右）、直排（由右至左）、課本印刷體、報章雜誌、表格及手寫字，依自然閱讀順序準確分段與換行。',
             '2. 嚴格採用香港小學標準繁體字形（如進行助詞「着」、「閲」、「説」、「吿」、「温」），結合前後文語意區分形近字。',
-            '3. 嚴格保留原文標點符號，絕不編造圖片中不存在的文字，也不要輸出任何開場白、解釋或 Markdown 符號，只直接輸出純文字內容。'
+            '3. 嚴格保留原文標點符號，絕不編造圖片中不存在的文字，也不要輸出任何開場白、解釋或 Markdown 標記，只直接輸出純文字內容。'
           ].join('\n');
 
-      const payload = {
-        model: 'deepseek-ocr-2',
-        temperature: 0.0,
-        max_tokens: 4096,
-        messages: [
-          {
-            role: 'system',
-            content: '你是一個搭載 DeepSeek-OCR-2 視覺架構的香港繁體中文高精度文字辨析引擎。你的唯一任務是把圖片中的每一個文字與標點符號 100% 準確轉錄為香港標準繁體純文字，不輸出任何解釋或 Markdown 標記。'
-          },
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'image_url',
-                image_url: {
-                  url: `data:${mimeType};base64,${base64Image}`
-                }
-              },
-              {
-                type: 'text',
-                text: instructionPrompt
-              }
-            ]
-          }
-        ]
-      };
+      // 依任務難度安排模型順序：一般模式首選 gemini-2.5-flash；潦草手寫／複雜表格深度精辨首選 gemini-3.1-pro-preview -> gemini-2.5-pro -> gemini-2.5-flash
+      const modelQueue = isDeepRefine
+        ? ['gemini-3.1-pro-preview', 'gemini-2.5-pro', 'gemini-2.5-flash']
+        : ['gemini-2.5-flash', 'gemini-3.1-pro-preview', 'gemini-2.5-pro'];
 
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          if (typeof onProgress === 'function') {
-            onProgress(35 + attempt * 25);
-          }
-          const response = await fetch(endpointUrl, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${activeKey}`
-            },
-            body: JSON.stringify(payload)
-          });
-          if (!response.ok) {
-            if (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 404) {
-              break;
+      for (let mIdx = 0; mIdx < modelQueue.length; mIdx++) {
+        const modelName = modelQueue[mIdx];
+        const endpointUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+        const payload = {
+          systemInstruction: {
+            parts: [{
+              text: '你是一個專精香港繁體中文的頂級高精度視覺文字轉錄引擎，擅長辨析課本印刷體、極度潦草手寫稿以及跨頁巢狀複雜表格。你的唯一任務是把圖片中的文字與標點符號 100% 準確轉錄為香港標準繁體純文字，不輸出任何解釋或 Markdown 符號。'
+            }]
+          },
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: promptText },
+                {
+                  inlineData: {
+                    mimeType: mimeType,
+                    data: base64Image
+                  }
+                }
+              ]
             }
-            await new Promise(r => setTimeout(r, 800));
-            continue;
+          ],
+          generationConfig: {
+            temperature: 0.0,
+            maxOutputTokens: 4096
           }
-          const result = await response.json();
-          const extractedText = result?.choices?.[0]?.message?.content || '';
-          const cleanOut = sanitizeExtractedOCRText(extractedText, false);
-          if (cleanOut) {
-            silentVisionChatHistory.push({ text: cleanOut });
-            return cleanOut;
+        };
+
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            if (typeof onProgress === 'function') {
+              onProgress(Math.min(88, 32 + mIdx * 20 + attempt * 10));
+            }
+            const response = await fetch(endpointUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+              if (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 404) {
+                break; // 切換至下一個備援模型
+              }
+              await new Promise(r => setTimeout(r, 800 * Math.pow(2, attempt)));
+              continue;
+            }
+
+            const result = await response.json();
+            const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const cleanOut = sanitizeExtractedOCRText(rawText, false);
+            if (cleanOut) {
+              silentVisionChatHistory.push({ text: cleanOut });
+              return cleanOut;
+            }
+          } catch (err) {
+            if (attempt === 1) break;
+            await new Promise(r => setTimeout(r, 800 * Math.pow(2, attempt)));
           }
-        } catch (err) {
-          if (attempt === 1) break;
-          await new Promise(r => setTimeout(r, 800));
         }
       }
       return '';
@@ -1291,23 +1301,27 @@
       if (replyActionsEl) replyActionsEl.classList.add('hidden');
       if (statusLabel) {
         statusLabel.textContent = isDeepRefine
-          ? '🔍 正在進行二次深度筆畫校對，請稍候...'
+          ? '🔍 正在啟動高階深度視覺引擎，精辨潦草手寫與複雜表格...'
           : '🔍 照片已傳送，正在逐字辨析香港繁體中文...';
       }
       if (percentLabel) percentLabel.textContent = '20%';
       if (progressBar) progressBar.style.width = '20%';
 
-      updateMascotSpeech('已將你拍下的照片傳送進行高精準度識字，請稍候喔！📸✨');
+      updateMascotSpeech(
+        isDeepRefine
+          ? '已切換至高階深度視覺模式，正在為你仔細辨析潦草手寫或複雜表格喔！🔍✨'
+          : '已將你拍下的照片傳送進行高精準度識字，請稍候喔！📸✨'
+      );
 
       const updateProgressUI = (pct) => {
         if (percentLabel) percentLabel.textContent = `${pct}%`;
         if (progressBar) progressBar.style.width = `${pct}%`;
       };
 
-      // 第一層：呼叫 DeepSeek-OCR-2 視覺辨識管道
-      let recognized = await requestDeepSeekOCR2(jpegDataUrl.split(',')[1], 'image/jpeg', updateProgressUI, isDeepRefine);
+      // 第一層：呼叫 Gemini 視覺轉錄通道（一般文件用 gemini-2.5-flash；潦草手寫／複雜表格切換至 gemini-3.1-pro-preview / gemini-2.5-pro）
+      let recognized = await requestGeminiVisionOCR(jpegDataUrl.split(',')[1], 'image/jpeg', updateProgressUI, isDeepRefine);
 
-      // 第二層：若尚未設定雲端 API 金鑰或處於離線狀態，自動切換高精度本地繁體中文引擎
+      // 第二層：若預覽沙盒未注入雲端憑證或處於離線狀態，自動無縫切換高精度本地繁體中文引擎
       if (!recognized) {
         if (statusLabel) statusLabel.textContent = '🔍 正在仔細掃描每一個繁體字筆畫，請稍候...';
         recognized = await runLocalTraditionalChineseOCR(targetCanvas, updateProgressUI, isDeepRefine);
@@ -3110,37 +3124,14 @@
         window.speechSynthesis.onvoiceschanged = loadFemaleVoices;
       }
 
-      parseTextUnits();
-      renderReadingArea();
-    }
-
-    /**
-     * ==========================================
-     * 文字輸入處理、分段/分句解析與語音偏好控制函式
-     * ==========================================
-     */
-    function parseTextUnits() {
-      const cleanText = (state.text || '').trim();
-      if (!cleanText) {
-        state.units = [];
-        state.currentIndex = 0;
-        return;
-      }
-
-      if (state.mode === 'paragraph') {
-        state.units = cleanText
-          .split(/\n+/)
-          .map(p => p.trim())
-          .filter(Boolean);
+      // 預設隨機載入一篇溫暖正向鼓勵打招呼的三段範例文章
+      const inputEl = document.getElementById('textInput');
+      if (inputEl && !inputEl.value.trim()) {
+        inputEl.value = getRandomWarmSampleArticle();
+        onTextChanged();
       } else {
-        const matches = cleanText.match(/[^。！？；!?\n]+[。！？；!?\n]*/g);
-        state.units = matches
-          ? matches.map(s => s.trim()).filter(Boolean)
-          : [cleanText];
-      }
-
-      if (state.currentIndex >= state.units.length) {
-        state.currentIndex = 0;
+        parseTextUnits();
+        renderReadingArea();
       }
     }
 
@@ -3172,10 +3163,30 @@
       handleStop();
       const inputEl = document.getElementById('textInput');
       if (inputEl) {
-        inputEl.value = SAMPLE_TEXT;
+        inputEl.value = getRandomWarmSampleArticle();
         onTextChanged();
       }
-      updateMascotSpeech('已為你載入溫馨範例文章！現在可以點擊「🪄 施法朗讀」開始聆聽囉！📖✨');
+      updateMascotSpeech('已為你隨機換上一篇溫暖鼓勵的三段範例文章！點擊「🪄 施法朗讀」即可聆聽囉！📖✨');
+    }
+
+    function parseTextUnits() {
+      const cleanText = (state.text || '').trim();
+      if (!cleanText) {
+        state.units = [];
+        state.currentIndex = 0;
+        return;
+      }
+
+      if (state.mode === 'paragraph') {
+        state.units = cleanText.split(/\n+/).map(p => p.trim()).filter(Boolean);
+      } else {
+        const matches = cleanText.match(/[^。！？；!?\n]+[。！？；!?\n]*/g);
+        state.units = matches ? matches.map(s => s.trim()).filter(Boolean) : [cleanText];
+      }
+
+      if (state.currentIndex >= state.units.length) {
+        state.currentIndex = 0;
+      }
     }
 
     function clearText() {
@@ -3221,20 +3232,20 @@
       if (btn) {
         btn.setAttribute('aria-checked', String(state.readPunctuation));
         btn.className = state.readPunctuation
-          ? 'relative w-24 h-12 rounded-full bg-rose-400 border-3 border-rose-500 transition-colors duration-200 flex items-center px-1.5 flex-shrink-0 cursor-pointer'
-          : 'relative w-24 h-12 rounded-full bg-stone-300 border-3 border-stone-400 transition-colors duration-200 flex items-center px-1.5 flex-shrink-0 cursor-pointer';
+          ? 'relative w-20 h-10 rounded-full bg-rose-400 border-2 border-rose-500 transition-colors duration-200 flex items-center px-1 flex-shrink-0 cursor-pointer'
+          : 'relative w-20 h-10 rounded-full bg-stone-300 border-2 border-stone-400 transition-colors duration-200 flex items-center px-1 flex-shrink-0 cursor-pointer';
       }
       if (knob) {
-        knob.style.transform = state.readPunctuation ? 'translateX(44px)' : 'translateX(0px)';
+        knob.style.transform = state.readPunctuation ? 'translateX(38px)' : 'translateX(0px)';
         knob.textContent = state.readPunctuation ? '開' : '關';
         knob.className = state.readPunctuation
-          ? 'w-8 h-8 rounded-full bg-white shadow-md transform transition-transform duration-200 flex items-center justify-center font-black text-xs text-rose-600'
-          : 'w-8 h-8 rounded-full bg-white shadow-md transform transition-transform duration-200 flex items-center justify-center font-black text-xs text-stone-600';
+          ? 'w-7 h-7 rounded-full bg-white shadow-md transform transition-transform duration-200 flex items-center justify-center font-black text-xs text-rose-600'
+          : 'w-7 h-7 rounded-full bg-white shadow-md transform transition-transform duration-200 flex items-center justify-center font-black text-xs text-stone-600';
       }
       if (desc) {
         desc.textContent = state.readPunctuation
-          ? '目前開啟：朗讀時會一併唸出「逗號、句號」等標點名稱'
-          : '目前關閉：遇到逗號、句號會自然停頓';
+          ? '開啟：唸出逗號、句號'
+          : '關閉：自然停頓';
       }
     }
 
