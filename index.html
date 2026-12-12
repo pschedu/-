@@ -387,61 +387,27 @@
         </div>
       </div>
 
-      <!-- 智慧拍照識字對話框（拍下或裁剪後的照片自動進行香港繁體中文高精度辨析，不展示模型名稱） -->
-      <div id="geminiOcrDialogBox" class="hidden mb-4 bg-gradient-to-br from-sky-50 via-white to-indigo-50 border-3 border-sky-300 rounded-2xl p-4 shadow-sm space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-sky-100 pb-2.5">
-          <div class="flex items-center gap-2">
-            <span class="w-8 h-8 rounded-full bg-gradient-to-r from-sky-500 to-indigo-500 text-white flex items-center justify-center text-base shadow-xs">✨</span>
-            <div>
-              <h3 class="font-black text-sky-950 text-base sm:text-lg">智慧拍照識字對話框</h3>
-              <p class="text-xs font-bold text-sky-700">拍下的照片會自動進行香港繁體中文高精度辨析，並同步填入下方文字框</p>
-            </div>
+      <!-- 精簡拍照識字進度提示條（辨析完成後直接填入下方文字框，不顯示對話框） -->
+      <div id="ocrCompactStatusBox" class="hidden mb-3 bg-sky-50 border-2 border-sky-300 rounded-2xl p-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-lg">🔍</span>
+            <span id="ocrStatusLabel" class="font-black text-sky-950 text-xs sm:text-sm truncate">正在逐字辨析香港繁體中文...</span>
+            <span id="ocrPercentLabel" class="bg-sky-500 text-white px-2 py-0.5 rounded-full text-[11px] font-black flex-shrink-0">0%</span>
           </div>
-          <div class="flex items-center gap-2">
-            <button id="btnReopenCropper" onclick="reopenImageCropper()" class="hidden cute-btn bg-white hover:bg-sky-100 text-sky-900 border-2 border-sky-300 font-black px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1 shadow-xs">
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button id="btnReopenCropper" onclick="reopenImageCropper()" class="hidden cute-btn bg-white hover:bg-sky-100 text-sky-900 border border-sky-300 font-black px-2.5 py-1 rounded-xl text-xs flex items-center gap-1">
               <span>✂️</span>
-              <span>重新裁剪照片</span>
+              <span>重新裁剪</span>
             </button>
-            <button type="button" onclick="retryGeminiOCRWithRefinement()" id="btnRetryGeminiOcr" class="hidden cute-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-950 border-2 border-indigo-300 font-black px-3 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1">
+            <button type="button" onclick="retryGeminiOCRWithRefinement()" id="btnRetryGeminiOcr" class="hidden cute-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-950 border border-indigo-300 font-black px-2.5 py-1 rounded-xl text-xs flex items-center gap-1">
               <span>🔄</span>
-              <span>潦草手寫／複雜表格深度精辨</span>
+              <span>深度精辨</span>
             </button>
           </div>
         </div>
-
-        <!-- 對話訊息串（展示用戶傳送的照片氣泡 + 辨析文字氣泡） -->
-        <div id="geminiOcrChatStream" class="space-y-3 max-h-80 overflow-y-auto pr-1">
-          <!-- 用戶傳送的照片氣泡 -->
-          <div class="flex justify-end items-start gap-2.5">
-            <div class="bg-amber-100 border-2 border-amber-300 rounded-2xl rounded-tr-xs p-2.5 max-w-[82%] shadow-xs">
-              <div class="text-xs font-black text-amber-900 mb-1.5 flex items-center justify-between gap-2">
-                <span>📸 已傳送照片進行識字辨析</span>
-                <span id="ocrPercentLabel" class="bg-amber-400 text-amber-950 px-2 py-0.5 rounded-full text-[11px]">0%</span>
-              </div>
-              <img id="ocrPreviewImg" src="" alt="傳送辨析的照片" class="max-h-44 w-auto rounded-xl border-2 border-amber-200 bg-white object-contain mx-auto" />
-              <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-amber-300 mt-2">
-                <div id="ocrProgressBar" class="h-full bg-gradient-to-r from-sky-500 to-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
-              </div>
-            </div>
-            <div class="w-8 h-8 rounded-full bg-amber-400 text-amber-950 font-black text-xs flex items-center justify-center flex-shrink-0 shadow-xs">我</div>
-          </div>
-
-          <!-- 回覆的辨析結果氣泡 -->
-          <div class="flex justify-start items-start gap-2.5">
-            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-sky-500 to-indigo-600 text-white font-black text-xs flex items-center justify-center flex-shrink-0 shadow-xs">師</div>
-            <div class="bg-white border-2 border-sky-200 rounded-2xl rounded-tl-xs p-3.5 max-w-[88%] shadow-xs space-y-2 flex-1">
-              <div id="ocrStatusLabel" class="font-black text-sky-900 text-sm sm:text-base">
-                🔍 正在逐字辨析圖片中的香港繁體中文...
-              </div>
-              <div id="geminiOcrReplyText" class="article-kai-font text-lg sm:text-xl text-stone-800 bg-sky-50/60 p-3 rounded-xl border border-sky-100 whitespace-pre-wrap leading-relaxed hidden"></div>
-              <div id="geminiOcrReplyActions" class="hidden flex flex-wrap items-center gap-2 pt-1">
-                <button type="button" onclick="applyGeminiOcrReplyToEditor()" class="cute-btn bg-emerald-500 hover:bg-emerald-600 text-white font-black px-3.5 py-1.5 rounded-xl text-xs sm:text-sm flex items-center gap-1">
-                  <span>✅</span>
-                  <span>套用至下方朗讀文字框</span>
-                </button>
-              </div>
-            </div>
-          </div>
+        <div class="w-full h-2 bg-white rounded-full overflow-hidden border border-sky-200">
+          <div id="ocrProgressBar" class="h-full bg-gradient-to-r from-sky-500 to-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
         </div>
       </div>
 
@@ -498,16 +464,10 @@
             <span id="btnPlayText">施法朗讀</span>
           </button>
 
-          <!-- 暫停 -->
-          <button id="btnPause" onclick="handlePause()" class="cute-btn bg-amber-400 hover:bg-amber-500 text-amber-950 border-3 border-amber-600 font-black px-6 py-4 rounded-2xl text-xl sm:text-2xl flex items-center gap-2">
-            <span>⏸️</span>
-            <span>暫停</span>
-          </button>
-
-          <!-- 停止 -->
-          <button id="btnStop" onclick="handleStop()" class="cute-btn bg-rose-500 hover:bg-rose-600 text-white border-3 border-rose-700 font-black px-6 py-4 rounded-2xl text-xl sm:text-2xl flex items-center gap-2">
-            <span>⏹️</span>
-            <span>停止</span>
+          <!-- 整合暫停 / 繼續 / 重設控制鍵（解決瀏覽器暫停失效並合併停止功能） -->
+          <button id="btnPause" onclick="handlePauseOrReset()" class="cute-btn bg-amber-400 hover:bg-amber-500 text-amber-950 border-3 border-amber-600 font-black px-6 py-4 rounded-2xl text-xl sm:text-2xl flex items-center gap-2">
+            <span id="btnPauseIcon">⏸️</span>
+            <span id="btnPauseText">暫停</span>
           </button>
 
           <!-- 下一段 / 下一句 按鈕 (分段或分句模式時顯示) -->
@@ -1172,10 +1132,66 @@
     }
 
     /**
-     * Gemini 視覺辨識通道：
-     * 1. 一般印刷體與日常文件優先採用 gemini-2.5-flash 快速高精度轉錄
-     * 2. 若遇到字跡極度潦草的手寫稿或複雜的跨頁巢狀表格（深度精辨模式或自動偵測複雜版面），自動切換至 gemini-3.1-pro-preview 與 gemini-2.5-pro 進行深度推理辨析
+     * 多模型協同視覺辨識通道：
+     * 1. 一般模式同時調度 gemini-3-flash-preview 與 gemini-2.5-flash 進行雙模型交叉驗證與擇優（自動修正單一模型偶發誤字或漏字）
+     * 2. 若遇到字跡極度潦草的手寫稿或複雜表格（深度精辨模式），切換至 gemini-3.1-pro-preview 與 gemini-2.5-pro 進行高階視覺推理辨析
      */
+    async function callSingleGeminiVisionModel(modelName, promptText, base64Image, mimeType) {
+      const endpointUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+      const payload = {
+        systemInstruction: {
+          parts: [{
+            text: '你是一個專精香港繁體中文的頂級高精度視覺文字轉錄引擎，擅長辨析課本印刷體、手寫稿以及複雜表格。你的唯一任務是把圖片中的文字與標點符號 100% 準確轉錄為香港標準繁體純文字，不輸出任何解釋或 Markdown 符號。'
+          }]
+        },
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              { text: promptText },
+              {
+                inlineData: {
+                  mimeType: mimeType,
+                  data: base64Image
+                }
+              }
+            ]
+          }
+        ],
+        generationConfig: {
+          temperature: 0.0,
+          maxOutputTokens: 4096
+        }
+      };
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const response = await fetch(endpointUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            if (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 404) {
+              return '';
+            }
+            await new Promise(r => setTimeout(r, 700 * Math.pow(2, attempt)));
+            continue;
+          }
+
+          const result = await response.json();
+          const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const cleanOut = sanitizeExtractedOCRText(rawText, false);
+          if (cleanOut) return cleanOut;
+        } catch (err) {
+          if (attempt === 1) return '';
+          await new Promise(r => setTimeout(r, 700 * Math.pow(2, attempt)));
+        }
+      }
+      return '';
+    }
+
     async function requestGeminiVisionOCR(base64Image, mimeType = 'image/jpeg', onProgress, isDeepRefine = false) {
       const promptText = isDeepRefine
         ? [
@@ -1195,72 +1211,41 @@
             '3. 嚴格保留原文標點符號，絕不編造圖片中不存在的文字，也不要輸出任何開場白、解釋或 Markdown 標記，只直接輸出純文字內容。'
           ].join('\n');
 
-      // 依任務難度安排模型順序：一般模式首選 gemini-2.5-flash；潦草手寫／複雜表格深度精辨首選 gemini-3.1-pro-preview -> gemini-2.5-pro -> gemini-2.5-flash
-      const modelQueue = isDeepRefine
-        ? ['gemini-3.1-pro-preview', 'gemini-2.5-pro', 'gemini-2.5-flash']
-        : ['gemini-2.5-flash', 'gemini-3.1-pro-preview', 'gemini-2.5-pro'];
+      const primaryModels = isDeepRefine
+        ? ['gemini-3.1-pro-preview', 'gemini-2.5-pro']
+        : ['gemini-3-flash-preview', 'gemini-2.5-flash'];
 
-      for (let mIdx = 0; mIdx < modelQueue.length; mIdx++) {
-        const modelName = modelQueue[mIdx];
-        const endpointUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
-        const payload = {
-          systemInstruction: {
-            parts: [{
-              text: '你是一個專精香港繁體中文的頂級高精度視覺文字轉錄引擎，擅長辨析課本印刷體、極度潦草手寫稿以及跨頁巢狀複雜表格。你的唯一任務是把圖片中的文字與標點符號 100% 準確轉錄為香港標準繁體純文字，不輸出任何解釋或 Markdown 符號。'
-            }]
-          },
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                { text: promptText },
-                {
-                  inlineData: {
-                    mimeType: mimeType,
-                    data: base64Image
-                  }
-                }
-              ]
-            }
-          ],
-          generationConfig: {
-            temperature: 0.0,
-            maxOutputTokens: 4096
-          }
-        };
+      if (typeof onProgress === 'function') onProgress(35);
 
-        for (let attempt = 0; attempt < 2; attempt++) {
-          try {
-            if (typeof onProgress === 'function') {
-              onProgress(Math.min(88, 32 + mIdx * 20 + attempt * 10));
-            }
-            const response = await fetch(endpointUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload)
-            });
+      // 並行向多個視覺模型請求轉錄，交叉比對並擇優輸出最高品質結果
+      const results = await Promise.all(
+        primaryModels.map(m => callSingleGeminiVisionModel(m, promptText, base64Image, mimeType))
+      );
 
-            if (!response.ok) {
-              if (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 404) {
-                break; // 切換至下一個備援模型
-              }
-              await new Promise(r => setTimeout(r, 800 * Math.pow(2, attempt)));
-              continue;
-            }
+      if (typeof onProgress === 'function') onProgress(75);
 
-            const result = await response.json();
-            const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            const cleanOut = sanitizeExtractedOCRText(rawText, false);
-            if (cleanOut) {
-              silentVisionChatHistory.push({ text: cleanOut });
-              return cleanOut;
-            }
-          } catch (err) {
-            if (attempt === 1) break;
-            await new Promise(r => setTimeout(r, 800 * Math.pow(2, attempt)));
-          }
+      const validOutputs = results.filter(Boolean);
+      if (validOutputs.length > 0) {
+        // 擇優選出完整度與繁體中文品質最高的結果
+        validOutputs.sort((a, b) => scoreOCRResultQuality(b, 95) - scoreOCRResultQuality(a, 95));
+        const bestText = validOutputs[0];
+        silentVisionChatHistory.push({ text: bestText });
+        return bestText;
+      }
+
+      // 若主要模型群未回傳，自動輪詢備援模型
+      const fallbackModels = isDeepRefine
+        ? ['gemini-3-flash-preview', 'gemini-2.5-flash']
+        : ['gemini-3.1-pro-preview', 'gemini-2.5-pro'];
+
+      for (const fbModel of fallbackModels) {
+        const fbOut = await callSingleGeminiVisionModel(fbModel, promptText, base64Image, mimeType);
+        if (fbOut) {
+          silentVisionChatHistory.push({ text: fbOut });
+          return fbOut;
         }
       }
+
       return '';
     }
 
@@ -1276,41 +1261,32 @@
 
     async function runOCRRecognitionOnCanvas(targetCanvas, isDeepRefine = false) {
       lastOcrSourceCanvas = targetCanvas;
-      const dialogBox = document.getElementById('geminiOcrDialogBox');
-      const previewImg = document.getElementById('ocrPreviewImg');
+      const statusBox = document.getElementById('ocrCompactStatusBox');
       const statusLabel = document.getElementById('ocrStatusLabel');
       const percentLabel = document.getElementById('ocrPercentLabel');
       const progressBar = document.getElementById('ocrProgressBar');
       const reopenBtn = document.getElementById('btnReopenCropper');
       const retryBtn = document.getElementById('btnRetryGeminiOcr');
-      const replyTextEl = document.getElementById('geminiOcrReplyText');
-      const replyActionsEl = document.getElementById('geminiOcrReplyActions');
 
-      // 產生最高 2048px 全彩高解析白底 JPEG 圖（品質 0.95）進行辨析
+      // 產生最高 2048px 全彩高解析白底 JPEG 圖（品質 0.95）進行多模型辨析
       const prevCanvas = prepareHighResolutionOCRCanvas(targetCanvas);
       const jpegDataUrl = prevCanvas.toDataURL('image/jpeg', 0.95);
 
-      if (dialogBox) dialogBox.classList.remove('hidden');
-      if (previewImg) previewImg.src = jpegDataUrl;
+      if (statusBox) statusBox.classList.remove('hidden');
       if (reopenBtn) reopenBtn.classList.remove('hidden');
       if (retryBtn) retryBtn.classList.remove('hidden');
-      if (replyTextEl) {
-        replyTextEl.classList.add('hidden');
-        replyTextEl.textContent = '';
-      }
-      if (replyActionsEl) replyActionsEl.classList.add('hidden');
       if (statusLabel) {
         statusLabel.textContent = isDeepRefine
-          ? '🔍 正在啟動高階深度視覺引擎，精辨潦草手寫與複雜表格...'
-          : '🔍 照片已傳送，正在逐字辨析香港繁體中文...';
+          ? '🔍 正在啟動高階多模型深度精辨，請稍候...'
+          : '🔍 正在逐字辨析圖片中的香港繁體中文...';
       }
       if (percentLabel) percentLabel.textContent = '20%';
       if (progressBar) progressBar.style.width = '20%';
 
       updateMascotSpeech(
         isDeepRefine
-          ? '已切換至高階深度視覺模式，正在為你仔細辨析潦草手寫或複雜表格喔！🔍✨'
-          : '已將你拍下的照片傳送進行高精準度識字，請稍候喔！📸✨'
+          ? '已切換至高階深度精辨模式，正在為你仔細辨析文字喔！🔍✨'
+          : '正在將你拍下的照片進行多模型高精度識字，請稍候喔！📸✨'
       );
 
       const updateProgressUI = (pct) => {
@@ -1318,10 +1294,10 @@
         if (progressBar) progressBar.style.width = `${pct}%`;
       };
 
-      // 第一層：呼叫 Gemini 視覺轉錄通道（一般文件用 gemini-2.5-flash；潦草手寫／複雜表格切換至 gemini-3.1-pro-preview / gemini-2.5-pro）
+      // 第一層：多模型協同視覺辨析（gemini-3-flash-preview + gemini-2.5-flash；深度精辨切換至 gemini-3.1-pro-preview + gemini-2.5-pro）
       let recognized = await requestGeminiVisionOCR(jpegDataUrl.split(',')[1], 'image/jpeg', updateProgressUI, isDeepRefine);
 
-      // 第二層：若預覽沙盒未注入雲端憑證或處於離線狀態，自動無縫切換高精度本地繁體中文引擎
+      // 第二層：若預覽沙盒未注入雲端憑證或處於離線狀態，自動無縫切換高精度本地繁體中文雙輪交叉引擎
       if (!recognized) {
         if (statusLabel) statusLabel.textContent = '🔍 正在仔細掃描每一個繁體字筆畫，請稍候...';
         recognized = await runLocalTraditionalChineseOCR(targetCanvas, updateProgressUI, isDeepRefine);
@@ -1335,28 +1311,24 @@
         if (hasProfanity) showProfanityModal();
         lastGeminiRecognizedText = cleaned;
 
-        if (statusLabel) statusLabel.textContent = '✅ 已完成辨析！內容已同步填入下方朗讀文字框：';
-        if (replyTextEl) {
-          replyTextEl.textContent = cleaned;
-          replyTextEl.classList.remove('hidden');
-        }
-        if (replyActionsEl) replyActionsEl.classList.remove('hidden');
+        if (statusLabel) statusLabel.textContent = '✅ 辨析完成！文字已直接填入下方文字框';
 
         const inputEl = document.getElementById('textInput');
         if (inputEl) {
           inputEl.value = cleaned;
           onTextChanged();
+          inputEl.focus();
         }
-        updateMascotSpeech('辨析完成啦！文字已經自動填入下方朗讀框，可以立即聆聽囉！🎉✨');
+        updateMascotSpeech('辨析完成啦！文字已經直接填入下方文字框，可以立即聆聽囉！🎉✨');
       } else {
-        if (statusLabel) statusLabel.textContent = '⚠️ 未能辨析出清晰文字，建議點擊「重新裁剪照片」放大文字範圍再試！';
+        if (statusLabel) statusLabel.textContent = '⚠️ 未能辨析出清晰文字，可點「重新裁剪」放大文字範圍再試';
         updateMascotSpeech('這張照片的文字可能有點模糊或光線不足，試著靠近一點重拍或裁剪文字區域吧！📸');
       }
     }
 
     async function retryGeminiOCRWithRefinement() {
       if (!lastOcrSourceCanvas) {
-        showToast('請先拍攝或選取一張圖片再進行深度校對喔！');
+        showToast('請先拍攝或選取一張圖片再進行深度精辨喔！');
         return;
       }
       await runOCRRecognitionOnCanvas(lastOcrSourceCanvas, true);
@@ -1843,7 +1815,7 @@
       if (newMode === 'full') {
         if (prevBtn) prevBtn.classList.add('hidden');
         if (nextBtn) nextBtn.classList.add('hidden');
-        if (instEl) instEl.textContent = '✨ 全篇模式：張老師會從頭到尾連貫朗讀整篇文章，並自動標示正在朗讀的句子。';
+        if (instEl) instEl.textContent = '✨ 全篇模式：整篇文章完整呈現，張老師會從頭到尾連貫朗讀。';
         updateMascotSpeech('已切換為全篇朗讀模式，我們一起連貫地欣賞整篇文章吧！📜');
       } else if (newMode === 'paragraph') {
         if (prevBtn) prevBtn.classList.remove('hidden');
@@ -1874,6 +1846,36 @@
           <div class="text-center py-8 px-4 bg-amber-50/50 rounded-2xl border-2 border-dashed border-amber-300">
             <p class="text-3xl mb-1.5">📖✨</p>
             <p class="font-black text-amber-900 text-base sm:text-lg">目前還沒有文字喔！請在上方輸入文字或拍照識字。</p>
+          </div>
+        `;
+        renderRecordingLists();
+        return;
+      }
+
+      // 全篇朗讀模式：整篇完整顯示，不分句切割
+      if (state.mode === 'full') {
+        const isReadingNow = state.isPlaying;
+        const isPausedNow = state.isPaused;
+        const paragraphsHtml = (state.text || '')
+          .trim()
+          .split(/\n+/)
+          .map(p => p.trim())
+          .filter(Boolean)
+          .map(p => `<p class="article-kai-font text-2xl sm:text-3xl text-stone-800 leading-relaxed mb-3 last:mb-0">${escapeHtml(p)}</p>`)
+          .join('');
+
+        container.innerHTML = `
+          <div id="readUnit_0" onclick="jumpToAndPlay(0)" class="p-5 sm:p-6 rounded-2xl border-3 transition-all duration-200 cursor-pointer flex items-start justify-between gap-4 ${
+            isReadingNow ? 'reading-active' : isPausedNow ? 'bg-amber-100/80 border-amber-400' : 'bg-white border-stone-200 hover:border-amber-300 hover:bg-amber-50/40'
+          }">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-2.5">
+                <span class="bg-rose-400 text-white text-xs font-black px-3 py-0.5 rounded-full">📜 整篇文章</span>
+                ${isReadingNow ? '<span class="text-rose-600 font-black text-xs animate-pulse">🔊 正在全篇朗讀中...</span>' : isPausedNow ? '<span class="text-amber-800 font-black text-xs">⏸️ 已暫停</span>' : ''}
+              </div>
+              <div>${paragraphsHtml}</div>
+            </div>
+            <button type="button" class="cute-btn flex-shrink-0 w-12 h-12 rounded-2xl bg-amber-300 hover:bg-amber-400 text-amber-950 font-black text-xl flex items-center justify-center shadow">🔊</button>
           </div>
         `;
         renderRecordingLists();
@@ -1920,12 +1922,45 @@
       utterance.rate = state.rate;
       utterance.volume = state.volume;
       utterance.pitch = 1.02;
-      utterance.onend = () => { if (onEndCallback) onEndCallback(); };
-      utterance.onerror = () => { if (onErrorCallback) onErrorCallback(); };
+      utterance.onboundary = (event) => {
+        if (typeof event.charIndex === 'number') {
+          state.pausedCharOffset = (state.baseCharOffset || 0) + event.charIndex;
+        }
+      };
+      utterance.onend = () => {
+        state.baseCharOffset = 0;
+        state.pausedCharOffset = 0;
+        if (onEndCallback) onEndCallback();
+      };
+      utterance.onerror = (e) => {
+        if (e && (e.error === 'canceled' || e.error === 'interrupted')) return;
+        if (onErrorCallback) onErrorCallback();
+      };
       window.speechSynthesis.speak(utterance);
     }
 
-    async function speakUnitAt(index, continuous) {
+    function updatePauseButtonUI() {
+      const pauseBtn = document.getElementById('btnPause');
+      const pauseIcon = document.getElementById('btnPauseIcon');
+      const pauseText = document.getElementById('btnPauseText');
+      if (!pauseBtn || !pauseIcon || !pauseText) return;
+
+      if (state.isPlaying) {
+        pauseBtn.className = 'cute-btn bg-amber-400 hover:bg-amber-500 text-amber-950 border-3 border-amber-600 font-black px-6 py-4 rounded-2xl text-xl sm:text-2xl flex items-center gap-2';
+        pauseIcon.textContent = '⏸️';
+        pauseText.textContent = '暫停';
+      } else if (state.isPaused) {
+        pauseBtn.className = 'cute-btn bg-rose-500 hover:bg-rose-600 text-white border-3 border-rose-700 font-black px-6 py-4 rounded-2xl text-xl sm:text-2xl flex items-center gap-2';
+        pauseIcon.textContent = '🔄';
+        pauseText.textContent = '重頭開始';
+      } else {
+        pauseBtn.className = 'cute-btn bg-amber-200 hover:bg-amber-300 text-amber-900 border-3 border-amber-400 font-black px-6 py-4 rounded-2xl text-xl sm:text-2xl flex items-center gap-2';
+        pauseIcon.textContent = '⏸️';
+        pauseText.textContent = '暫停';
+      }
+    }
+
+    async function speakUnitAt(index, continuous, startCharOffset = 0) {
       if (!state.units || state.units.length === 0) {
         showToast('請先輸入要朗讀的文字內容喔！');
         return;
@@ -1944,10 +1979,13 @@
       state.currentIndex = index;
       state.isPlaying = true;
       state.isPaused = false;
+      state.baseCharOffset = startCharOffset;
+      state.pausedCharOffset = startCharOffset;
 
       const playTextBtn = document.getElementById('btnPlayText');
       if (playTextBtn) playTextBtn.textContent = '施法朗讀中';
-      updateStatusIndicator('playing', `朗讀第 ${index + 1}/${state.units.length}`);
+      updatePauseButtonUI();
+      updateStatusIndicator('playing', state.mode === 'full' ? '全篇朗讀中' : `朗讀第 ${index + 1}/${state.units.length}`);
       renderReadingArea();
 
       const activeEl = document.getElementById(`readUnit_${index}`);
@@ -1955,31 +1993,39 @@
         activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
 
-      const speechText = convertPunctuationToSpeech(state.units[index]);
+      const fullSpeechText = convertPunctuationToSpeech(state.units[index]);
+      const speechText = startCharOffset > 0 && startCharOffset < fullSpeechText.length
+        ? fullSpeechText.slice(startCharOffset)
+        : fullSpeechText;
+
       const handleUnitComplete = () => {
         if (!state.isPlaying || state.isPaused) return;
+        state.baseCharOffset = 0;
+        state.pausedCharOffset = 0;
         if (continuous && index + 1 < state.units.length) {
-          speakUnitAt(index + 1, true);
+          speakUnitAt(index + 1, true, 0);
         } else {
           state.isPlaying = false;
           state.isPaused = false;
           if (playTextBtn) playTextBtn.textContent = '施法朗讀';
+          updatePauseButtonUI();
           updateStatusIndicator('ready', '魔法就緒');
           renderReadingArea();
           if (continuous) {
-            updateMascotSpeech('整篇文章已經朗讀完畢啦！隨時可以再點選任何句子重聽喔！✨');
+            updateMascotSpeech('整篇文章已經朗讀完畢啦！隨時可以再點選任何內容重聽喔！✨');
           }
         }
       };
 
       const handleUnitError = () => {
+        if (state.isPaused) return;
         state.isPlaying = false;
         state.isPaused = false;
         if (playTextBtn) playTextBtn.textContent = '施法朗讀';
+        updatePauseButtonUI();
         updateStatusIndicator('ready', '魔法就緒');
       };
 
-      // 若選用「張老師自然女聲（溫柔擬真粵語）」，優先呼叫高自然度粵語女聲，無縫回退至本地最高自然度粵語女聲
       if (state.selectedVoiceURI === 'gemini_natural') {
         const audioUrl = await synthesizeNaturalCantoneseAudioUrl(speechText);
         if (!state.isPlaying || state.isPaused) return;
@@ -2012,50 +2058,53 @@
       if (!state.units || state.units.length === 0) {
         loadSampleText();
       }
-      if (state.isPaused) {
-        state.isPaused = false;
-        state.isPlaying = true;
-        const playTextBtn = document.getElementById('btnPlayText');
-        if (playTextBtn) playTextBtn.textContent = '施法朗讀中';
-        updateStatusIndicator('playing', '繼續朗讀中');
-        if (activeTtsAudio) {
-          activeTtsAudio.play().catch(() => {});
-          return;
-        }
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.resume();
-          return;
-        }
-      }
       const continuous = state.mode === 'full';
-      speakUnitAt(state.currentIndex, continuous);
+      if (state.isPaused) {
+        // 從暫停的位置無縫繼續朗讀
+        const resumeOffset = state.pausedCharOffset || 0;
+        speakUnitAt(state.currentIndex, continuous, resumeOffset);
+        return;
+      }
+      speakUnitAt(state.currentIndex, continuous, 0);
     }
 
-    function handlePause() {
+    function handlePauseOrReset() {
       if (state.isPlaying) {
-        if (activeTtsAudio) {
-          activeTtsAudio.pause();
-        } else if ('speechSynthesis' in window) {
-          window.speechSynthesis.pause();
-        }
+        // 立即真正中斷語音合成（解決原生 speechSynthesis.pause() 在 Chrome/iOS 失效問題）並記住當前進度
         state.isPaused = true;
         state.isPlaying = false;
+        stopActiveTtsAudio();
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
         const playTextBtn = document.getElementById('btnPlayText');
         if (playTextBtn) playTextBtn.textContent = '繼續朗讀';
+        updatePauseButtonUI();
         updateStatusIndicator('paused', '已暫停');
-        updateMascotSpeech('已為你暫停朗讀，休息一下隨時按「繼續朗讀」即可喔！⏸️');
+        renderReadingArea();
+        updateMascotSpeech('已為你暫停朗讀！按綠色「繼續朗讀」可接著聽，或按「重頭開始」重設進度喔！⏸️');
+      } else if (state.isPaused || state.currentIndex > 0 || state.pausedCharOffset > 0) {
+        // 整合停止／重設功能：回到開頭並準備就緒
+        handleStop();
+        updateMascotSpeech('已重設回文章開頭，隨時按「施法朗讀」即可重新開始喔！🔄');
+      } else {
+        showToast('目前尚未開始朗讀喔，請先按「🪄 施法朗讀」！');
       }
     }
 
     function handleStop() {
+      state.isPlaying = false;
+      state.isPaused = false;
+      state.baseCharOffset = 0;
+      state.pausedCharOffset = 0;
+      state.currentIndex = 0;
       stopActiveTtsAudio();
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
-      state.isPlaying = false;
-      state.isPaused = false;
       const playTextBtn = document.getElementById('btnPlayText');
       if (playTextBtn) playTextBtn.textContent = '施法朗讀';
+      updatePauseButtonUI();
       updateStatusIndicator('ready', '魔法就緒');
       renderReadingArea();
     }
@@ -3177,7 +3226,9 @@
         return;
       }
 
-      if (state.mode === 'paragraph') {
+      if (state.mode === 'full') {
+        state.units = [cleanText];
+      } else if (state.mode === 'paragraph') {
         state.units = cleanText.split(/\n+/).map(p => p.trim()).filter(Boolean);
       } else {
         const matches = cleanText.match(/[^。！？；!?\n]+[。！？；!?\n]*/g);
